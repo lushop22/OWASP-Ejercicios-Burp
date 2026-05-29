@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="UTF-8"><title>EJ7 — Status Codes</title><link rel="stylesheet" href="/css/style.css"></head>
+<body>
+<nav class="navbar">
+  <div class="navbar-brand">🎓 Burp<span>Academy</span></div>
+  <div class="navbar-links"><a href="/">← Inicio</a></div>
+</nav>
+<div class="container">
+  <div class="card">
+    <div class="card-header">
+      <span class="tool-badge status">📊 Status Codes</span>
+      <h2>Ejercicio 7 — Códigos de Estado HTTP</h2>
+    </div>
+
+    <div class="concept">
+      <div class="concept-title">🧠 ¿Qué son los Códigos de Estado?</div>
+      <p>Cada respuesta HTTP incluye un número de 3 dígitos que indica el resultado de la petición.
+      Son como semáforos: te dicen si todo salió bien, si hubo un error y de qué tipo.
+      En Burp, verás este código en la primera línea de la respuesta.</p>
+    </div>
+
+    <table class="status-table">
+      <thead><tr><th>Código</th><th>Nombre</th><th>Significado</th><th>Analogía</th></tr></thead>
+      <tbody>
+        <tr><td class="s2xx">200</td><td>OK</td><td>Todo bien, aquí están los datos</td><td>✅ "Aquí está tu pedido"</td></tr>
+        <tr><td class="s2xx">201</td><td>Created</td><td>Se creó un nuevo recurso</td><td>✅ "Tu cuenta fue creada"</td></tr>
+        <tr><td class="s3xx">301</td><td>Moved Permanently</td><td>El recurso cambió de URL para siempre</td><td>↪️ "Nos mudamos al local nuevo"</td></tr>
+        <tr><td class="s3xx">302</td><td>Found (Redirect)</td><td>Redirección temporal</td><td>↪️ "Estamos en otra sala hoy"</td></tr>
+        <tr><td class="s4xx">400</td><td>Bad Request</td><td>Tu petición tiene errores</td><td>❌ "No entiendo lo que pediste"</td></tr>
+        <tr><td class="s4xx">401</td><td>Unauthorized</td><td>No te has identificado</td><td>🔐 "¿Quién eres? Muestra tu ID"</td></tr>
+        <tr><td class="s4xx">403</td><td>Forbidden</td><td>Te conozco pero no tienes permiso</td><td>🚫 "Conozco tu nombre pero no puedes entrar"</td></tr>
+        <tr><td class="s4xx">404</td><td>Not Found</td><td>El recurso no existe</td><td>🔍 "No tenemos ese producto"</td></tr>
+        <tr><td class="s5xx">500</td><td>Internal Server Error</td><td>El servidor tuvo un problema</td><td>💥 "La cocina tuvo un accidente"</td></tr>
+        <tr><td class="s5xx">503</td><td>Service Unavailable</td><td>El servidor no está disponible</td><td>🔧 "Estamos en mantenimiento"</td></tr>
+      </tbody>
+    </table>
+
+    <div class="tip-box" style="margin-top:1rem">
+      <strong>🔑 En pentesting:</strong>
+      Un <strong>403</strong> significa "existe pero no tienes permiso" — a veces se puede bypasear.
+      Un <strong>404</strong> significa "no existe". La diferencia importa mucho en reconocimiento.
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2>🎯 Explorar los códigos en acción</h2></div>
+    <p style="margin-bottom:1rem">Prueba cada código para ver cómo responde el servidor. Solo uno devuelve una flag:</p>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:.75rem;margin-bottom:1rem">
+      <button class="btn btn-success btn-sm" onclick="probarCodigo(200)">200 OK</button>
+      <button class="btn btn-success btn-sm" onclick="probarCodigo(201)">201 Created</button>
+      <button class="btn btn-info    btn-sm" onclick="probarCodigo(301)">301 Redirect</button>
+      <button class="btn btn-warning btn-sm" onclick="probarCodigo(400)">400 Bad Req</button>
+      <button class="btn btn-warning btn-sm" onclick="probarCodigo(401)">401 Unauth</button>
+      <button class="btn btn-warning btn-sm" onclick="probarCodigo(403)">403 Forbidden</button>
+      <button class="btn btn-warning btn-sm" onclick="probarCodigo(404)">404 Not Found</button>
+      <button class="btn btn-danger  btn-sm" onclick="probarCodigo(500)">500 Server Err</button>
+    </div>
+
+    <div id="resp-ej7" class="result-box"></div>
+
+    <div class="flag-check mt-2">
+      <h4>🏁 Ingresa la flag del código 200:</h4>
+      <div class="flag-input-row">
+        <input type="text" class="flag-input" id="flag7" placeholder="STATUS-CODE-XXXX">
+        <button class="btn btn-success" id="flag7-btn">Verificar ✓</button>
+      </div>
+      <div class="flag-result" id="flag7-result"></div>
+    </div>
+  </div>
+
+</div>
+<script src="/js/main.js"></script>
+<script>
+  updateProgressDisplay();
+  const colors = {200:'success',201:'success',400:'error',401:'error',403:'error',404:'error',500:'error',301:'normal',302:'normal'};
+  async function probarCodigo(num) {
+    const {ok, data, status} = await apiFetch(`/api/ej7/estado/${num}`);
+    showResult('resp-ej7', {...data, 'status_code_recibido': status}, colors[num] || 'normal');
+  }
+  setupFlagCheck('flag7', 'flag7-btn', 'STATUS-CODE-EXPLORER', '¡Ya conoces los códigos de estado HTTP!');
+</script>
+</body>
+</html>

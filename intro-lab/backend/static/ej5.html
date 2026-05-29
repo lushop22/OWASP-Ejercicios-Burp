@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="UTF-8"><title>EJ5 — Decoder</title><link rel="stylesheet" href="/css/style.css"></head>
+<body>
+<nav class="navbar">
+  <div class="navbar-brand">🎓 Burp<span>Academy</span></div>
+  <div class="navbar-links"><a href="/">← Inicio</a></div>
+</nav>
+<div class="container">
+  <div class="card">
+    <div class="card-header">
+      <span class="tool-badge dec">🔑 Decoder</span>
+      <h2>Ejercicio 5 — Decoder: Decodificar Base64 y URL</h2>
+    </div>
+
+    <div class="concept">
+      <div class="concept-title">🧠 ¿Qué es Burp Decoder?</div>
+      <p>Decoder te permite <strong>codificar y decodificar</strong> datos en múltiples formatos:
+      Base64, URL encoding, HTML encoding, hex y más. Es fundamental porque las aplicaciones web
+      frecuentemente envían datos codificados que parecen "cifrados" pero en realidad son solo codificados.</p>
+    </div>
+
+    <div class="grid-2" style="margin:.75rem 0">
+      <div style="background:#e8f5f5;border:2px solid #16a085;border-radius:10px;padding:1rem">
+        <h3 style="color:#16a085;margin-bottom:.5rem">📦 Base64</h3>
+        <p style="font-size:.88rem;margin-bottom:.5rem">Convierte cualquier dato en texto con letras, números y <code>+/=</code></p>
+        <div class="code-block" style="font-size:.78rem">Texto:   <span class="highlight">hola</span>
+Base64:  <span class="value">aG9sYQ==</span>
+<span class="comment">Se usa para: tokens, imágenes, datos binarios</span></div>
+      </div>
+      <div style="background:#fff5e0;border:2px solid #e67e22;border-radius:10px;padding:1rem">
+        <h3 style="color:#e67e22;margin-bottom:.5rem">🔗 URL Encoding</h3>
+        <p style="font-size:.88rem;margin-bottom:.5rem">Convierte caracteres especiales para que sean seguros en URLs</p>
+        <div class="code-block" style="font-size:.78rem">Texto:   <span class="highlight">Hola Mundo!</span>
+URL enc: <span class="value">Hola%20Mundo%21</span>
+<span class="comment">%20 = espacio, %21 = !</span></div>
+      </div>
+    </div>
+
+    <div class="tip-box">
+      <strong>⚠️ Importante:</strong> <em>Codificación NO es cifrado.</em>
+      Base64 es reversible sin clave — cualquiera puede decodificarlo. No protege datos sensibles.
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2>🎯 Tu misión</h2></div>
+
+    <div class="steps">
+      <div class="step"><div class="step-num">1</div><div class="step-body">
+        <p>Haz clic en "Obtener mensaje codificado" y copia el valor de <code>mensaje_base64</code>.</p>
+      </div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-body">
+        <p>En Burp Suite, ve a la pestaña <strong>Decoder</strong>.</p>
+      </div></div>
+      <div class="step"><div class="step-num">3</div><div class="step-body">
+        <p>Pega el texto en el campo superior y haz clic en <strong>"Decode as..."</strong> → selecciona <strong>"Base64"</strong></p>
+      </div></div>
+      <div class="step"><div class="step-num">4</div><div class="step-body">
+        <p>El resultado en la caja inferior es la flag en texto plano.</p>
+      </div></div>
+    </div>
+
+    <button class="btn btn-info" onclick="obtenerMensaje()">📨 Obtener mensajes codificados</button>
+    <div id="resp-ej5" class="result-box"></div>
+
+    <!-- Decodificador inline para practicar -->
+    <div style="margin-top:1rem;background:#f0fff4;border:2px solid #27ae60;border-radius:10px;padding:1.25rem">
+      <h3 style="font-size:.95rem;margin-bottom:.75rem">🔧 Mini-decodificador (para practicar)</h3>
+      <div class="form-group">
+        <label>Texto codificado</label>
+        <input type="text" id="decode-input" placeholder="Pega aquí el texto base64...">
+      </div>
+      <div class="flex">
+        <button class="btn btn-success btn-sm" onclick="decodeB64()">Decodificar Base64</button>
+        <button class="btn btn-warning btn-sm" onclick="decodeURL()">Decodificar URL</button>
+      </div>
+      <div id="decode-output" style="margin-top:.75rem;padding:.75rem;background:#1a0a2e;color:#a8ff78;border-radius:6px;font-family:monospace;min-height:40px;display:none"></div>
+    </div>
+
+    <div class="flag-check mt-2">
+      <h4>🏁 Ingresa la flag decodificada:</h4>
+      <div class="flag-input-row">
+        <input type="text" class="flag-input" id="flag5" placeholder="DECODER-XXXX-2025">
+        <button class="btn btn-success" id="flag5-btn">Verificar ✓</button>
+      </div>
+      <div class="flag-result" id="flag5-result"></div>
+    </div>
+  </div>
+
+</div>
+<script src="/js/main.js"></script>
+<script>
+  updateProgressDisplay();
+  async function obtenerMensaje() {
+    const {data} = await apiFetch('/api/ej5/mensaje');
+    showResult('resp-ej5', data);
+    if (data.mensaje_base64) document.getElementById('decode-input').value = data.mensaje_base64;
+  }
+  function decodeB64() {
+    const val = document.getElementById('decode-input').value.trim();
+    const out = document.getElementById('decode-output');
+    out.style.display = 'block';
+    try { out.textContent = atob(val); }
+    catch { out.textContent = 'Error: el texto no es Base64 válido'; out.style.color='#ff7675'; }
+  }
+  function decodeURL() {
+    const val = document.getElementById('decode-input').value.trim();
+    const out = document.getElementById('decode-output');
+    out.style.display = 'block';
+    try { out.textContent = decodeURIComponent(val); out.style.color='#a8ff78'; }
+    catch { out.textContent = 'Error decodificando URL'; out.style.color='#ff7675'; }
+  }
+  setupFlagCheck('flag5', 'flag5-btn', 'DECODER-WIZARD-2025', '¡Aprendiste a usar Burp Decoder!');
+</script>
+</body>
+</html>

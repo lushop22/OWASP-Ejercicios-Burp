@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="UTF-8"><title>EJ4 — Intruder</title><link rel="stylesheet" href="/css/style.css"></head>
+<body>
+<nav class="navbar">
+  <div class="navbar-brand">🎓 Burp<span>Academy</span></div>
+  <div class="navbar-links"><a href="/">← Inicio</a></div>
+</nav>
+<div class="container">
+  <div class="card">
+    <div class="card-header">
+      <span class="tool-badge intru">🎯 Intruder</span>
+      <h2>Ejercicio 4 — Intruder: Fuerza Bruta de PIN</h2>
+    </div>
+
+    <div class="concept">
+      <div class="concept-title">🧠 ¿Qué es Burp Intruder?</div>
+      <p>Intruder <strong>automatiza</strong> el envío de muchas peticiones variando un parámetro.
+      En vez de probar 10.000 PINs uno a uno, Intruder los prueba todos automáticamente en segundos.
+      Es la herramienta perfecta para fuerza bruta, fuzzing y enumeración.</p>
+    </div>
+
+    <div class="tip-box">
+      <strong>🎯 El objetivo:</strong> El servidor tiene un PIN de 4 dígitos (0000–9999).
+      Usa Intruder para probarlos todos y encontrar el correcto. La respuesta correcta
+      tendrá un <strong>tamaño diferente</strong> (más grande) al de las respuestas incorrectas.
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2>🎯 Tu misión — Paso a paso</h2></div>
+
+    <div class="steps">
+      <div class="step"><div class="step-num">1</div><div class="step-body">
+        <p><strong>Genera la petición base</strong> haciendo clic en "Enviar petición de prueba".</p>
+      </div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-body">
+        <p>En Burp HTTP History, <strong>click derecho</strong> → <strong>"Send to Intruder"</strong></p>
+      </div></div>
+      <div class="step"><div class="step-num">3</div><div class="step-body">
+        <p>En la pestaña <strong>Intruder → Positions</strong>:<br>
+        — Haz clic en <strong>"Clear §"</strong> para limpiar todas las posiciones<br>
+        — Selecciona el número del PIN en el body: <code>{"pin": "<strong>0000</strong>"}</code><br>
+        — Haz clic en <strong>"Add §"</strong> → queda: <code>{"pin": "<strong>§0000§</strong>"}</code></p>
+      </div></div>
+      <div class="step"><div class="step-num">4</div><div class="step-body">
+        <p>En la pestaña <strong>Payloads</strong>:<br>
+        — Payload type: <strong>"Numbers"</strong><br>
+        — From: <code>0</code> · To: <code>9999</code> · Step: <code>1</code><br>
+        — Min integer digits: <code>4</code> · Max: <code>4</code> (para tener 0000, 0001...)</p>
+      </div></div>
+      <div class="step"><div class="step-num">5</div><div class="step-body">
+        <p>Haz clic en <strong>"Start Attack"</strong> y espera. Cuando termine, ordena por <strong>Length</strong>
+        — la respuesta con diferente longitud tiene el PIN correcto.</p>
+      </div></div>
+    </div>
+
+    <div class="tip-box">
+      <strong>🐌 Nota sobre Burp Community:</strong> La versión gratuita de Burp limita la velocidad de Intruder.
+      Para este ejercicio, también puedes probar PINs manualmente con Repeater. La flag comienza con <code>INTRUDER-</code>.
+    </div>
+
+    <div class="flex" style="gap:.75rem;flex-wrap:wrap">
+      <button class="btn btn-primary" onclick="probarPin()">🔑 Probar PIN manualmente</button>
+      <input type="number" id="pin-manual" placeholder="0000" min="0" max="9999"
+        style="padding:.6rem 1rem;border:2px solid var(--border);border-radius:8px;font-family:monospace;font-size:1rem;width:120px">
+    </div>
+    <div id="resp-ej4" class="result-box mt-2"></div>
+
+    <!-- Hint escalonado -->
+    <div style="margin-top:1rem">
+      <button class="btn btn-outline btn-sm" onclick="mostrarPista()" id="pista-btn">💡 Mostrar pista</button>
+      <div id="pista-div" style="display:none;margin-top:.75rem" class="tip-box">
+        <strong>Pista:</strong> El PIN es un número que los hackers consideran "elite" o "leet". Prueba con <code>1337</code>.
+      </div>
+    </div>
+
+    <div class="flag-check mt-2">
+      <h4>🏁 Ingresa la flag encontrada:</h4>
+      <div class="flag-input-row">
+        <input type="text" class="flag-input" id="flag4" placeholder="INTRUDER-XXX-CRACKED">
+        <button class="btn btn-success" id="flag4-btn">Verificar ✓</button>
+      </div>
+      <div class="flag-result" id="flag4-result"></div>
+    </div>
+  </div>
+
+</div>
+<script src="/js/main.js"></script>
+<script>
+  updateProgressDisplay();
+  let pistaMostrada = false;
+  function mostrarPista() {
+    document.getElementById('pista-div').style.display = 'block';
+    document.getElementById('pista-btn').style.display = 'none';
+  }
+  async function probarPin() {
+    const pin = document.getElementById('pin-manual').value.padStart(4, '0');
+    const {ok, data, status} = await apiFetch('/api/ej4/pin', {
+      method: 'POST', body: JSON.stringify({pin})
+    });
+    showResult('resp-ej4', data, ok ? 'success' : 'error');
+  }
+  document.getElementById('pin-manual').addEventListener('keypress', e => { if(e.key==='Enter') probarPin(); });
+  setupFlagCheck('flag4', 'flag4-btn', 'INTRUDER-PIN-CRACKED', '¡Aprendiste a usar Burp Intruder para fuerza bruta!');
+</script>
+</body>
+</html>

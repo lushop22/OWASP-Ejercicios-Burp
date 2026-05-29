@@ -1,0 +1,10 @@
+services:
+  burpacademy:
+    build: ./backend
+    container_name: burpacademy-intro-lab
+    ports:
+      - "${PORT:-5003}:5003"
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "5003"
+    restart: unless-stopped

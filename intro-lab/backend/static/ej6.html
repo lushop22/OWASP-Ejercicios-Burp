@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="UTF-8"><title>EJ6 — Comparer</title><link rel="stylesheet" href="/css/style.css"></head>
+<body>
+<nav class="navbar">
+  <div class="navbar-brand">🎓 Burp<span>Academy</span></div>
+  <div class="navbar-links"><a href="/">← Inicio</a></div>
+</nav>
+<div class="container">
+  <div class="card">
+    <div class="card-header">
+      <span class="tool-badge comp">🔎 Comparer</span>
+      <h2>Ejercicio 6 — Comparer: Encuentra la Diferencia</h2>
+    </div>
+
+    <div class="concept">
+      <div class="concept-title">🧠 ¿Qué es Burp Comparer?</div>
+      <p>Comparer compara dos textos (peticiones, respuestas, tokens) y resalta exactamente qué cambió.
+      Es útil cuando dos respuestas parecen idénticas pero una tiene un pequeño detalle diferente —
+      como un campo extra, un rol distinto, o una flag oculta.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2>🎯 Tu misión</h2></div>
+
+    <div class="steps">
+      <div class="step"><div class="step-num">1</div><div class="step-body">
+        <p>Haz clic en <strong>"Cargar Respuesta A"</strong> — es la respuesta normal del servidor.</p>
+      </div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-body">
+        <p>Haz clic en <strong>"Cargar Respuesta B"</strong> — es una respuesta oculta del servidor.</p>
+      </div></div>
+      <div class="step"><div class="step-num">3</div><div class="step-body">
+        <p>En Burp HTTP History, haz <strong>click derecho</strong> en la petición A → <strong>"Send to Comparer (response)"</strong></p>
+      </div></div>
+      <div class="step"><div class="step-num">4</div><div class="step-body">
+        <p>Repite para la petición B → <strong>"Send to Comparer (response)"</strong></p>
+      </div></div>
+      <div class="step"><div class="step-num">5</div><div class="step-body">
+        <p>En Burp → pestaña <strong>Comparer</strong> → selecciona las dos entradas → clic en <strong>"Compare words"</strong> o <strong>"Compare bytes"</strong></p>
+      </div></div>
+      <div class="step"><div class="step-num">6</div><div class="step-body">
+        <p>Burp resaltará en colores las diferencias. Busca el campo <code>dato_extra</code> — allí está la flag.</p>
+      </div></div>
+    </div>
+
+    <div class="grid-2" style="margin-top:1rem">
+      <div>
+        <button class="btn btn-info" onclick="cargarA()">📄 Cargar Respuesta A (normal)</button>
+        <div id="resp-a" class="result-box mt-1"></div>
+      </div>
+      <div>
+        <button class="btn btn-warning" onclick="cargarB()">📄 Cargar Respuesta B (¿diferente?)</button>
+        <div id="resp-b" class="result-box mt-1"></div>
+      </div>
+    </div>
+
+    <div style="margin-top:1rem;background:#f0e6ff;border:2px solid var(--primary);border-radius:10px;padding:1rem">
+      <h3 style="font-size:.9rem;margin-bottom:.75rem">🔎 Comparador visual (para practicar)</h3>
+      <button class="btn btn-primary btn-sm" onclick="compararAqui()">Comparar A vs B aquí</button>
+      <div id="diff-result" style="margin-top:.75rem;display:none"></div>
+    </div>
+
+    <div class="flag-check mt-2">
+      <h4>🏁 Ingresa la flag encontrada en el campo diferente:</h4>
+      <div class="flag-input-row">
+        <input type="text" class="flag-input" id="flag6" placeholder="COMPARER-DIFF-MASTER">
+        <button class="btn btn-success" id="flag6-btn">Verificar ✓</button>
+      </div>
+      <div class="flag-result" id="flag6-result"></div>
+    </div>
+  </div>
+
+</div>
+<script src="/js/main.js"></script>
+<script>
+  updateProgressDisplay();
+  let dataA = null, dataB = null;
+  async function cargarA() {
+    const {data} = await apiFetch('/api/ej6/respuesta-normal');
+    dataA = data; showResult('resp-a', data);
+  }
+  async function cargarB() {
+    const {data} = await apiFetch('/api/ej6/respuesta-oculta');
+    dataB = data; showResult('resp-b', data);
+  }
+  function compararAqui() {
+    if (!dataA || !dataB) { alert('Carga primero las dos respuestas'); return; }
+    const div = document.getElementById('diff-result');
+    div.style.display = 'block';
+    const keysA = Object.keys(dataA), keysB = Object.keys(dataB);
+    const allKeys = [...new Set([...keysA, ...keysB])];
+    let html = '<table style="width:100%;border-collapse:collapse;font-size:.85rem">';
+    html += '<tr><th style="background:var(--primary);color:#fff;padding:.5rem">Campo</th><th style="background:#2980b9;color:#fff;padding:.5rem">Respuesta A</th><th style="background:#e67e22;color:#fff;padding:.5rem">Respuesta B</th><th style="background:#27ae60;color:#fff;padding:.5rem">¿Diferente?</th></tr>';
+    allKeys.forEach(k => {
+      const vA = JSON.stringify(dataA[k]), vB = JSON.stringify(dataB[k]);
+      const diff = vA !== vB;
+      html += `<tr style="background:${diff?'#fef9e7':'#fff'}">
+        <td style="padding:.4rem .7rem;font-weight:${diff?'700':'400'}">${k}</td>
+        <td style="padding:.4rem .7rem;font-family:monospace">${vA}</td>
+        <td style="padding:.4rem .7rem;font-family:monospace;color:${diff?'#e67e22':''}">${vB}</td>
+        <td style="padding:.4rem .7rem;text-align:center">${diff?'🔴 SÍ':'✅ No'}</td></tr>`;
+    });
+    html += '</table>';
+    div.innerHTML = html;
+  }
+  setupFlagCheck('flag6', 'flag6-btn', 'COMPARER-DIFF-MASTER', '¡Aprendiste a usar Burp Comparer!');
+</script>
+</body>
+</html>

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="UTF-8"><title>EJ8 — Cookies</title><link rel="stylesheet" href="/css/style.css"></head>
+<body>
+<nav class="navbar">
+  <div class="navbar-brand">🎓 Burp<span>Academy</span></div>
+  <div class="navbar-links"><a href="/">← Inicio</a></div>
+</nav>
+<div class="container">
+  <div class="card">
+    <div class="card-header">
+      <span class="tool-badge cookie">🍪 Cookies</span>
+      <h2>Ejercicio 8 — Manipulación de Cookies</h2>
+    </div>
+
+    <div class="concept">
+      <div class="concept-title">🧠 ¿Qué es una Cookie?</div>
+      <p>Una cookie es un pequeño texto que el servidor guarda en tu navegador para
+      <strong>recordar información</strong> entre peticiones. Cada vez que haces una petición,
+      el navegador envía automáticamente todas las cookies del sitio.
+      Si una cookie controla tu rol o permisos, ¡modificarla puede darte más acceso!</p>
+    </div>
+
+    <div class="grid-2" style="margin:.75rem 0">
+      <div>
+        <p style="font-weight:700;margin-bottom:.5rem">El servidor manda la cookie:</p>
+        <div class="code-block" style="font-size:.78rem">HTTP/1.1 200 OK
+<span class="key">Set-Cookie:</span> <span class="value">rol_usuario=visitante</span>
+<span class="comment">↑ El servidor le dice al navegador que guarde esta cookie</span></div>
+      </div>
+      <div>
+        <p style="font-weight:700;margin-bottom:.5rem">El navegador la envía de vuelta:</p>
+        <div class="code-block" style="font-size:.78rem">GET /api/ej8/perfil HTTP/1.1
+<span class="key">Cookie:</span> <span class="value">rol_usuario=visitante</span>
+<span class="comment">↑ En cada petición el navegador envía las cookies</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2>🎯 Tu misión</h2></div>
+
+    <div class="steps">
+      <div class="step"><div class="step-num">1</div><div class="step-body">
+        <p>Haz clic en "Cargar mi perfil" — verás que tu rol es <code>visitante</code>.</p>
+      </div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-body">
+        <p>En Burp HTTP History, <strong>click derecho</strong> en la petición → <strong>"Send to Repeater"</strong></p>
+      </div></div>
+      <div class="step"><div class="step-num">3</div><div class="step-body">
+        <p>En Repeater, busca la línea <code>Cookie: rol_usuario=visitante</code></p>
+      </div></div>
+      <div class="step"><div class="step-num">4</div><div class="step-body">
+        <p>Cámbiala a: <code>Cookie: rol_usuario=<strong>admin</strong></code></p>
+      </div></div>
+      <div class="step"><div class="step-num">5</div><div class="step-body">
+        <p>Haz clic en <strong>"Send"</strong> — el servidor devolverá el panel de admin con la flag.</p>
+      </div></div>
+    </div>
+
+    <div class="tip-box">
+      <strong>💡 Alternativa:</strong> También puedes usar la herramienta "Cookie Manager" de tu navegador o la extensión "Cookie-Editor" para cambiar cookies directamente, y luego ver la petición en Burp.
+    </div>
+
+    <div class="flex" style="gap:.75rem;flex-wrap:wrap">
+      <button class="btn btn-info" onclick="cargarPerfil()">👤 Cargar mi perfil (cookie normal)</button>
+      <button class="btn btn-danger" onclick="cargarAdmin()">🔓 Simular cookie admin</button>
+    </div>
+    <div id="resp-ej8" class="result-box"></div>
+
+    <div class="flag-check mt-2">
+      <h4>🏁 Ingresa la flag del perfil admin:</h4>
+      <div class="flag-input-row">
+        <input type="text" class="flag-input" id="flag8" placeholder="COOKIE-XXXX-UNLOCKED">
+        <button class="btn btn-success" id="flag8-btn">Verificar ✓</button>
+      </div>
+      <div class="flag-result" id="flag8-result"></div>
+    </div>
+  </div>
+
+  <div class="card" style="background:#e8f5e9">
+    <div class="card-header"><h2>🎉 ¡Felicidades! Completaste todos los ejercicios</h2></div>
+    <p>Ahora conoces las herramientas principales de Burp Suite. Con estos conocimientos puedes empezar a
+    explorar los laboratorios de OWASP Top 10:</p>
+    <div class="flex flex-wrap" style="margin-top:1rem;gap:.75rem">
+      <a href="http://localhost:5000" class="btn btn-primary btn-sm">🏦 VulnBank IDOR Lab (5000)</a>
+      <a href="http://localhost:5001" class="btn btn-info btn-sm">🔐 SecureCorp SecConfig (5001)</a>
+      <a href="http://localhost:5002" class="btn btn-warning btn-sm">🔑 CryptoVault Crypto (5002)</a>
+    </div>
+  </div>
+
+</div>
+<script src="/js/main.js"></script>
+<script>
+  updateProgressDisplay();
+  async function cargarPerfil() {
+    const {data} = await apiFetch('/api/ej8/perfil');
+    showResult('resp-ej8', data);
+  }
+  async function cargarAdmin() {
+    const res = await fetch('/api/ej8/perfil', {
+      headers: {'Cookie': 'rol_usuario=admin', 'Content-Type': 'application/json'}
+    });
+    const data = await res.json();
+    showResult('resp-ej8', data, data.acceso==='admin' ? 'success' : 'normal');
+  }
+  setupFlagCheck('flag8', 'flag8-btn', 'COOKIE-ADMIN-UNLOCKED', '¡Completaste todos los ejercicios de BurpAcademy!');
+</script>
+</body>
+</html>

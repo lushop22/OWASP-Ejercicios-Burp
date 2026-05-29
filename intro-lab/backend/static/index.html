@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>🎓 BurpAcademy — Intro Lab</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <div class="navbar-brand">🎓 Burp<span>Academy</span></div>
+  <div class="navbar-links">
+    <span style="opacity:.7;font-size:.85rem">Flags: <strong id="progress-count">0/9</strong></span>
+  </div>
+</nav>
+
+<div class="hero">
+  <h1>🎓 BurpAcademy</h1>
+  <p>Aprende Burp Suite desde cero con ejercicios prácticos paso a paso</p>
+  <div class="progress-bar" style="max-width:400px;margin:1rem auto 0">
+    <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+  </div>
+  <small style="color:rgba(255,255,255,.7);display:block;margin-top:.4rem" id="progress-text">0% completado</small>
+</div>
+
+<div class="container">
+
+  <div class="card">
+    <div class="card-header"><h2>📋 ¿Qué vas a aprender?</h2></div>
+    <p style="margin-bottom:1rem">Estos 8 ejercicios te enseñan las herramientas de Burp Suite y los conceptos básicos de HTTP. <strong>No se necesita experiencia previa.</strong></p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:.6rem;font-size:.88rem">
+      <div style="background:#f0e6ff;padding:.6rem .9rem;border-radius:8px">🔍 <strong>Proxy</strong> — ver el tráfico</div>
+      <div style="background:#fff0e0;padding:.6rem .9rem;border-radius:8px">📬 <strong>GET vs POST</strong> — métodos HTTP</div>
+      <div style="background:#e0f0ff;padding:.6rem .9rem;border-radius:8px">🔧 <strong>Repeater</strong> — modificar peticiones</div>
+      <div style="background:#e8f0e0;padding:.6rem .9rem;border-radius:8px">🎯 <strong>Intruder</strong> — automatizar ataques</div>
+      <div style="background:#f0ffe0;padding:.6rem .9rem;border-radius:8px">🔑 <strong>Decoder</strong> — codificación</div>
+      <div style="background:#ffe8e0;padding:.6rem .9rem;border-radius:8px">🔎 <strong>Comparer</strong> — comparar respuestas</div>
+      <div style="background:#f0e0ff;padding:.6rem .9rem;border-radius:8px">📊 <strong>Status Codes</strong> — códigos HTTP</div>
+      <div style="background:#e0fff0;padding:.6rem .9rem;border-radius:8px">🍪 <strong>Cookies</strong> — sesiones web</div>
+    </div>
+  </div>
+
+  <div class="tip-box">
+    <strong>⚙️ Antes de empezar:</strong> Asegúrate de tener Burp Suite abierto y el proxy del navegador apuntando a <code>127.0.0.1:8080</code>. Cada ejercicio te explica exactamente qué hacer.
+  </div>
+
+  <div class="ex-grid">
+    <a class="ex-card" href="/ej1.html">
+      <div class="ex-num">Ejercicio 1</div>
+      <div class="ex-icon">🔍</div>
+      <h3>El Proxy — Cabeceras Ocultas</h3>
+      <p>Intercepta una petición y encuentra la flag escondida en las cabeceras de respuesta.</p>
+      <span class="tag">Burp Proxy + HTTP History</span>
+    </a>
+    <a class="ex-card" href="/ej2.html">
+      <div class="ex-num">Ejercicio 2</div>
+      <div class="ex-icon">📬</div>
+      <h3>GET vs POST</h3>
+      <p>Aprende la diferencia entre los dos métodos HTTP más usados.</p>
+      <span class="tag">Burp Proxy + Repeater</span>
+    </a>
+    <a class="ex-card" href="/ej3.html">
+      <div class="ex-num">Ejercicio 3</div>
+      <div class="ex-icon">🔧</div>
+      <h3>Repeater — Modificar Headers</h3>
+      <p>Usa Repeater para cambiar un header HTTP y desbloquear el acceso.</p>
+      <span class="tag">Burp Repeater</span>
+    </a>
+    <a class="ex-card" href="/ej4.html">
+      <div class="ex-num">Ejercicio 4</div>
+      <div class="ex-icon">🎯</div>
+      <h3>Intruder — PIN de 4 dígitos</h3>
+      <p>Automatiza peticiones con Intruder para encontrar el PIN correcto.</p>
+      <span class="tag">Burp Intruder</span>
+    </a>
+    <a class="ex-card" href="/ej5.html">
+      <div class="ex-num">Ejercicio 5</div>
+      <div class="ex-icon">🔑</div>
+      <h3>Decoder — Base64 y URL</h3>
+      <p>Decodifica mensajes usando la herramienta Decoder de Burp.</p>
+      <span class="tag">Burp Decoder</span>
+    </a>
+    <a class="ex-card" href="/ej6.html">
+      <div class="ex-num">Ejercicio 6</div>
+      <div class="ex-icon">🔎</div>
+      <h3>Comparer — Encuentra la Diferencia</h3>
+      <p>Compara dos respuestas del servidor para hallar qué cambió.</p>
+      <span class="tag">Burp Comparer</span>
+    </a>
+    <a class="ex-card" href="/ej7.html">
+      <div class="ex-num">Ejercicio 7</div>
+      <div class="ex-icon">📊</div>
+      <h3>Códigos de Estado HTTP</h3>
+      <p>Explora los códigos 200, 401, 403, 404 y 500 en acción.</p>
+      <span class="tag">HTTP Status Codes</span>
+    </a>
+    <a class="ex-card" href="/ej8.html">
+      <div class="ex-num">Ejercicio 8</div>
+      <div class="ex-icon">🍪</div>
+      <h3>Cookies — Manipular la Sesión</h3>
+      <p>Modifica el valor de una cookie para obtener acceso de administrador.</p>
+      <span class="tag">Burp Proxy + Repeater</span>
+    </a>
+  </div>
+
+</div>
+<script src="/js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="UTF-8"><title>EJ1 — El Proxy</title><link rel="stylesheet" href="/css/style.css"></head>
+<body>
+<nav class="navbar">
+  <div class="navbar-brand">🎓 Burp<span>Academy</span></div>
+  <div class="navbar-links"><a href="/">← Inicio</a><span style="opacity:.7;font-size:.85rem">Flags: <strong id="progress-count">?</strong></span></div>
+</nav>
+<div class="container">
+
+  <div class="card">
+    <div class="card-header">
+      <span class="tool-badge proxy">🔍 Proxy</span>
+      <h2>Ejercicio 1 — Cabeceras Ocultas en el Proxy</h2>
+    </div>
+
+    <div class="concept">
+      <div class="concept-title">🧠 ¿Qué es el Proxy de Burp Suite?</div>
+      <p>El Proxy actúa como un <strong>"hombre en el medio"</strong> entre tu navegador y el servidor.
+      Todo el tráfico pasa por él — puedes <em>verlo, pausarlo y modificarlo</em> antes de que llegue a su destino.
+      Es la herramienta más fundamental de Burp Suite.</p>
+    </div>
+
+    <div class="concept" style="background:#e0f7e9;border-color:#27ae60">
+      <div class="concept-title" style="color:#27ae60">📦 ¿Qué son las Cabeceras (Headers) HTTP?</div>
+      <p>Las cabeceras son <strong>metadatos</strong> que acompañan a cada petición y respuesta HTTP.
+      Son invisibles en el navegador pero contienen información clave: tipo de contenido, cookies,
+      información del servidor... y a veces, ¡flags secretas!</p>
+    </div>
+
+    <div class="grid-2" style="margin-top:1rem">
+      <div>
+        <h3 style="font-size:1rem;margin-bottom:.75rem">Una petición HTTP se ve así:</h3>
+        <div class="code-block"><span class="highlight">GET</span> /api/ej1/investigar <span class="value">HTTP/1.1</span>
+<span class="key">Host:</span>         <span class="value">localhost:5003</span>
+<span class="key">User-Agent:</span>   <span class="value">Mozilla/5.0...</span>
+<span class="key">Accept:</span>       <span class="value">application/json</span>
+<span class="comment">↑ Estas son las CABECERAS de la petición</span></div>
+      </div>
+      <div>
+        <h3 style="font-size:1rem;margin-bottom:.75rem">Una respuesta HTTP se ve así:</h3>
+        <div class="code-block"><span class="value">HTTP/1.1</span> <span class="highlight">200 OK</span>
+<span class="key">Content-Type:</span>    <span class="value">application/json</span>
+<span class="key">X-Flag-Secreto:</span>  <span class="highlight">????</span>  <span class="comment">← aquí está</span>
+<span class="key">X-Pista:</span>         <span class="value">¿La ves?</span>
+
+<span class="comment">{body de la respuesta}</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2>🎯 Tu misión</h2></div>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <p><strong>Activa el Interceptor de Burp Suite:</strong><br>
+          Burp Suite → pestaña <code>Proxy</code> → click en <code>Intercept is ON</code><br>
+          <small>Si dice "Intercept is OFF", haz clic para activarlo</small></p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <p><strong>Haz clic en el botón de abajo</strong> para enviar la petición al servidor.<br>
+          Burp interceptará la petición antes de que llegue al servidor.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <p><strong>En Burp, haz clic en "Forward"</strong> para dejar pasar la petición.<br>
+          <small>El botón Forward permite que la petición continúe hacia el servidor.</small></p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-body">
+          <p><strong>Ve a HTTP History:</strong> <code>Proxy</code> → <code>HTTP History</code><br>
+          Busca la petición a <code>/api/ej1/investigar</code> y haz clic en ella.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">5</div>
+        <div class="step-body">
+          <p><strong>Mira la pestaña "Response" y luego "Headers"</strong><br>
+          Busca una cabecera llamada <code>X-Flag-Secreto</code> — allí está la flag.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tip-box mt-2">
+      <strong>💡 Alternativa rápida:</strong> También puedes hacer clic derecho en la petición en HTTP History → "Send to Repeater" → click en "Send" → ver la respuesta completa con sus cabeceras.
+    </div>
+
+    <div class="flex mt-2">
+      <button class="btn btn-primary" onclick="enviarPeticion()">🚀 Enviar petición al servidor</button>
+      <small class="text-muted">← Haz clic aquí y luego busca la flag en Burp</small>
+    </div>
+    <div id="resp-ej1" class="result-box"></div>
+
+    <div class="flag-check">
+      <h4>🏁 ¿Encontraste la flag en las cabeceras? Ingrésala aquí:</h4>
+      <div class="flag-input-row">
+        <input type="text" class="flag-input" id="flag1" placeholder="XXXX-XXXX-0000">
+        <button class="btn btn-success" id="flag1-btn">Verificar ✓</button>
+      </div>
+      <div class="flag-result" id="flag1-result"></div>
+    </div>
+  </div>
+
+</div>
+<script src="/js/main.js"></script>
+<script>
+  updateProgressDisplay();
+  async function enviarPeticion() {
+    const {ok, data} = await apiFetch('/api/ej1/investigar');
+    showResult('resp-ej1', data);
+    // Nota: la flag NO está en el body — está en los headers de respuesta
+  }
+  setupFlagCheck('flag1', 'flag1-btn', 'PROXY-MASTER-2025', 'Aprendiste a leer cabeceras HTTP con Burp Proxy.');
+</script>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="UTF-8"><title>EJ2 — GET vs POST</title><link rel="stylesheet" href="/css/style.css"></head>
+<body>
+<nav class="navbar">
+  <div class="navbar-brand">🎓 Burp<span>Academy</span></div>
+  <div class="navbar-links"><a href="/">← Inicio</a></div>
+</nav>
+<div class="container">
+  <div class="card">
+    <div class="card-header">
+      <span class="tool-badge get">GET</span>
+      <span class="tool-badge post">POST</span>
+      <h2>Ejercicio 2 — GET vs POST: ¿Dónde van los datos?</h2>
+    </div>
+
+    <div class="concept">
+      <div class="concept-title">🧠 La diferencia más importante en HTTP</div>
+      <p>Cuando envías datos a un servidor, los puedes enviar de dos formas principales:</p>
+    </div>
+
+    <div class="grid-2" style="margin:.75rem 0 1.25rem">
+      <div style="background:#e8f5e9;border:2px solid #27ae60;border-radius:10px;padding:1rem">
+        <h3 style="color:#27ae60;margin-bottom:.5rem">📤 GET — Datos en la URL</h3>
+        <div class="code-block" style="font-size:.78rem">GET /buscar<span class="highlight">?producto=zapatos&color=rojo</span>
+<span class="comment">↑ Los datos van VISIBLES en la URL</span></div>
+        <ul style="font-size:.88rem;padding-left:1.2rem;margin-top:.5rem">
+          <li>Datos visibles en la URL</li>
+          <li>Se guarda en historial del navegador</li>
+          <li>Usado para <strong>buscar/leer</strong> datos</li>
+          <li>Límite de longitud en la URL</li>
+        </ul>
+      </div>
+      <div style="background:#fff3e0;border:2px solid #f39c12;border-radius:10px;padding:1rem">
+        <h3 style="color:#e67e22;margin-bottom:.5rem">📮 POST — Datos en el Body</h3>
+        <div class="code-block" style="font-size:.78rem">POST /login HTTP/1.1
+
+<span class="highlight">{"usuario": "alice", "clave": "123"}</span>
+<span class="comment">↑ Los datos van en el CUERPO (body)</span></div>
+        <ul style="font-size:.88rem;padding-left:1.2rem;margin-top:.5rem">
+          <li>Datos NO visibles en la URL</li>
+          <li>No se guarda en historial</li>
+          <li>Usado para <strong>crear/enviar</strong> datos</li>
+          <li>Sin límite de tamaño</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><span class="tool-badge get">GET</span><h2>Parte A — Petición GET</h2></div>
+    <p style="margin-bottom:1rem;font-size:.92rem">El servidor espera recibir <code>clave=burpsuite</code> en la <strong>URL</strong>. La URL completa sería:<br>
+    <code>/api/ej2/get<strong>?clave=burpsuite</strong></code></p>
+
+    <div class="steps">
+      <div class="step"><div class="step-num">1</div><div class="step-body">
+        <p>Haz clic en "Enviar GET" — captura la petición en Burp Proxy</p>
+      </div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-body">
+        <p>En Burp, mira la primera línea de la petición: <code>GET /api/ej2/get<strong>?clave=burpsuite</strong></code><br>
+        <small>¿Ves cómo los parámetros van después del <code>?</code> en la URL?</small></p>
+      </div></div>
+    </div>
+
+    <button class="btn btn-success" onclick="enviarGET()">📤 Enviar GET con clave=burpsuite</button>
+    <div id="resp-get" class="result-box"></div>
+
+    <div class="flag-check mt-2">
+      <h4>🏁 Flag de la petición GET:</h4>
+      <div class="flag-input-row">
+        <input type="text" class="flag-input" id="flag2get" placeholder="GET-XXXX-FOUND">
+        <button class="btn btn-success" id="flag2get-btn">Verificar ✓</button>
+      </div>
+      <div class="flag-result" id="flag2get-result"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><span class="tool-badge post">POST</span><h2>Parte B — Petición POST</h2></div>
+    <p style="margin-bottom:1rem;font-size:.92rem">El mismo parámetro <code>clave=burpsuite</code>, pero ahora en el <strong>body</strong> de una petición POST:<br>
+    <code>{"clave": "burpsuite"}</code></p>
+
+    <div class="steps">
+      <div class="step"><div class="step-num">1</div><div class="step-body">
+        <p>Haz clic en "Enviar POST" — captura en Burp Proxy</p>
+      </div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-body">
+        <p>En Burp, mira el <strong>body</strong> de la petición (parte inferior):<br>
+        <code>{"clave": "burpsuite"}</code> — el parámetro ya NO está en la URL.</p>
+      </div></div>
+      <div class="step"><div class="step-num">3</div><div class="step-body">
+        <p><strong>Compara</strong> el GET y el POST en HTTP History — ¿ves la diferencia?</p>
+      </div></div>
+    </div>
+
+    <button class="btn btn-warning" onclick="enviarPOST()">📮 Enviar POST con clave en el body</button>
+    <div id="resp-post" class="result-box"></div>
+
+    <div class="flag-check mt-2">
+      <h4>🏁 Flag de la petición POST:</h4>
+      <div class="flag-input-row">
+        <input type="text" class="flag-input" id="flag2post" placeholder="POST-XXXX-FOUND">
+        <button class="btn btn-success" id="flag2post-btn">Verificar ✓</button>
+      </div>
+      <div class="flag-result" id="flag2post-result"></div>
+    </div>
+  </div>
+
+</div>
+<script src="/js/main.js"></script>
+<script>
+  updateProgressDisplay();
+  async function enviarGET() {
+    const {ok, data} = await apiFetch('/api/ej2/get?clave=burpsuite');
+    showResult('resp-get', data, ok && data.correcto ? 'success' : 'normal');
+  }
+  async function enviarPOST() {
+    const {ok, data} = await apiFetch('/api/ej2/post', {method:'POST', body:JSON.stringify({clave:'burpsuite'})});
+    showResult('resp-post', data, ok && data.correcto ? 'success' : 'normal');
+  }
+  setupFlagCheck('flag2get',  'flag2get-btn',  'GET-PARAM-FOUND',  'Entendiste cómo funcionan los parámetros GET.');
+  setupFlagCheck('flag2post', 'flag2post-btn', 'POST-BODY-FOUND', 'Entendiste cómo funcionan los parámetros POST.');
+</script>
+</body>
+</html>

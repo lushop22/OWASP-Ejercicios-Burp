@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="UTF-8"><title>EJ3 — Repeater</title><link rel="stylesheet" href="/css/style.css"></head>
+<body>
+<nav class="navbar">
+  <div class="navbar-brand">🎓 Burp<span>Academy</span></div>
+  <div class="navbar-links"><a href="/">← Inicio</a></div>
+</nav>
+<div class="container">
+  <div class="card">
+    <div class="card-header">
+      <span class="tool-badge rep">🔧 Repeater</span>
+      <h2>Ejercicio 3 — Repeater: Modificar el User-Agent</h2>
+    </div>
+
+    <div class="concept">
+      <div class="concept-title">🧠 ¿Qué es Burp Repeater?</div>
+      <p>Repeater es tu laboratorio personal de peticiones HTTP. Puedes tomar cualquier petición,
+      <strong>modificar lo que quieras</strong> (headers, body, URL, método) y reenviarla cuantas veces necesites.
+      Sin Repeater tendrías que recargar la página completa cada vez.</p>
+    </div>
+
+    <div class="concept" style="background:#e0f0ff;border-color:#2980b9">
+      <div class="concept-title" style="color:#2980b9">📋 ¿Qué es el User-Agent?</div>
+      <p>El <code>User-Agent</code> es un header HTTP que le dice al servidor <em>qué programa</em> está haciendo
+      la petición. Tu navegador envía algo como <code>Mozilla/5.0 (Windows NT 10.0...)</code>.
+      Los servidores pueden cambiar su respuesta según el User-Agent.</p>
+    </div>
+
+    <div class="grid-2" style="margin:.75rem 0">
+      <div>
+        <p style="font-weight:700;margin-bottom:.5rem">❌ Sin el User-Agent correcto:</p>
+        <div class="code-block" style="font-size:.78rem">GET /api/ej3/acceso HTTP/1.1
+<span class="key">Host:</span> localhost:5003
+<span class="key">User-Agent:</span> <span class="value">Mozilla/5.0...</span>
+
+<span class="comment">Respuesta: 403 Forbidden</span>
+<span class="comment">{"acceso": false}</span></div>
+      </div>
+      <div>
+        <p style="font-weight:700;margin-bottom:.5rem">✅ Con el User-Agent correcto:</p>
+        <div class="code-block" style="font-size:.78rem">GET /api/ej3/acceso HTTP/1.1
+<span class="key">Host:</span> localhost:5003
+<span class="key">User-Agent:</span> <span class="highlight">BurpAcademy-Student</span>
+
+<span class="comment">Respuesta: 200 OK</span>
+<span class="comment">{"acceso": true, "flag": "..."}</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2>🎯 Tu misión</h2></div>
+
+    <div class="steps">
+      <div class="step"><div class="step-num">1</div><div class="step-body">
+        <p>Haz clic en "Enviar petición" — se enviará con tu User-Agent normal del navegador (acceso denegado).</p>
+      </div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-body">
+        <p>En Burp Proxy → HTTP History, <strong>click derecho</strong> en la petición a <code>/api/ej3/acceso</code> → <strong>"Send to Repeater"</strong></p>
+      </div></div>
+      <div class="step"><div class="step-num">3</div><div class="step-body">
+        <p>Ve a la pestaña <strong>Repeater</strong> en Burp Suite.</p>
+      </div></div>
+      <div class="step"><div class="step-num">4</div><div class="step-body">
+        <p>Encuentra la línea del header <code>User-Agent</code> y <strong>cámbiala</strong> a:<br>
+        <code>User-Agent: BurpAcademy-Student</code></p>
+      </div></div>
+      <div class="step"><div class="step-num">5</div><div class="step-body">
+        <p>Haz clic en <strong>"Send"</strong> — ahora deberías recibir un 200 OK con la flag.</p>
+      </div></div>
+    </div>
+
+    <button class="btn btn-info" onclick="enviarNormal()">🌐 Enviar petición (User-Agent normal → error esperado)</button>
+    <div id="resp-ej3" class="result-box"></div>
+
+    <div class="flag-check mt-2">
+      <h4>🏁 Ingresa la flag encontrada en Repeater:</h4>
+      <div class="flag-input-row">
+        <input type="text" class="flag-input" id="flag3" placeholder="REPEATER-XXXX-MASTER">
+        <button class="btn btn-success" id="flag3-btn">Verificar ✓</button>
+      </div>
+      <div class="flag-result" id="flag3-result"></div>
+    </div>
+  </div>
+
+</div>
+<script src="/js/main.js"></script>
+<script>
+  updateProgressDisplay();
+  async function enviarNormal() {
+    const {ok, data, status} = await apiFetch('/api/ej3/acceso');
+    showResult('resp-ej3', {...data, status_code: status}, !ok ? 'error' : 'normal');
+  }
+  setupFlagCheck('flag3', 'flag3-btn', 'REPEATER-HEADER-MASTER', 'Dominaste Burp Repeater para modificar headers.');
+</script>
+</body>
+</html>
