@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ejercicio 3 — Mensajes Privados IDOR</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <div class="navbar-brand">🏦 Vuln<span>Bank</span></div>
+  <div class="navbar-user">
+    <span>👤 <strong data-user-name>…</strong> (ID: <strong data-user-id>…</strong>)</span>
+    <a href="/dashboard.html">← Dashboard</a>
+    <a href="#" onclick="logout()">Salir</a>
+  </div>
+</nav>
+
+<div class="container">
+
+  <div class="card">
+    <div class="card-header">
+      <span class="ex-badge">Ejercicio 3</span>
+      <h2>✉️ IDOR en Mensajes Privados</h2>
+    </div>
+
+    <div class="vuln-banner">
+      <h3>Vulnerabilidad: IDOR en lectura de mensajes privados</h3>
+      <p>El endpoint <code>GET /api/messages/{id}</code> retorna el contenido completo de
+      cualquier mensaje sin verificar que el usuario autenticado sea el remitente o destinatario.
+      Varios mensajes contienen contraseñas temporales, PINs y datos bancarios sensibles.</p>
+    </div>
+
+    <div class="grid-2">
+      <!-- Inbox legítimo -->
+      <div>
+        <h3 style="margin-bottom:1rem;font-size:1rem;">✅ Tu bandeja de entrada</h3>
+        <div id="inbox">
+          <div class="text-muted">Cargando…</div>
+        </div>
+      </div>
+
+      <!-- Exploit -->
+      <div>
+        <h3 style="margin-bottom:1rem;font-size:1rem;">🔴 Leer mensajes ajenos</h3>
+        <div class="form-group">
+          <label>Message ID objetivo</label>
+          <input type="number" id="msg-id" value="1" min="1" max="10">
+        </div>
+        <div class="flex mb-1">
+          <button class="btn btn-danger" onclick="fetchMessage()">Leer mensaje</button>
+          <span class="tag" id="req-url">GET /api/messages/1</span>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="autoEnum()">
+          🔁 Enumerar mensajes 1–5
+        </button>
+        <div id="result" class="result-box mt-2"></div>
+      </div>
+    </div>
+
+    <!-- Vista formateada del mensaje -->
+    <div id="msg-view" style="display:none" class="mt-3">
+      <hr class="separator">
+      <h3 style="font-size:1rem;margin-bottom:1rem;">📬 Contenido del mensaje</h3>
+      <div class="card" style="background:#fafafa">
+        <div class="flex mb-1">
+          <strong id="mv-subject"></strong>
+          <span class="chip chip-pending" id="mv-date"></span>
+        </div>
+        <div class="text-muted mb-1">De: <strong id="mv-from"></strong> → Para: <strong id="mv-to"></strong></div>
+        <pre id="mv-body" style="white-space:pre-wrap;font-size:.9rem;line-height:1.6;background:#fff;padding:1rem;border-radius:6px;border:1px solid var(--border)"></pre>
+      </div>
+    </div>
+
+    <hr class="separator">
+
+    <div class="accordion">
+      <button class="accordion-btn" onclick="toggleAccordion(this)">
+        🔧 Instrucciones con Burp Suite <span class="acc-arrow">▼</span>
+      </button>
+      <div class="accordion-body">
+        <ol>
+          <li>Haz clic en un mensaje de tu inbox para capturar la petición en Burp.</li>
+          <li>La petición se verá así: <code>GET /api/messages/3 HTTP/1.1</code></li>
+          <li>Envíala al <strong>Repeater</strong> con click derecho → "Send to Repeater".</li>
+          <li>Cambia el número en la URL a otros IDs (1–5) y observa el contenido.</li>
+          <li>Nota que no importa si el mensaje NO es para ti — la API lo devuelve igual.</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="accordion">
+      <button class="accordion-btn" onclick="toggleAccordion(this)">
+        💡 Pistas <span class="acc-arrow">▼</span>
+      </button>
+      <div class="accordion-body">
+        <ul>
+          <li>Hay <strong>5 mensajes</strong> en el sistema (IDs 1–5).</li>
+          <li>El mensaje <strong>ID=1</strong> fue enviado del admin a Alice y contiene una contraseña temporal.</li>
+          <li>El mensaje <strong>ID=3</strong> del admin a Charlie contiene un PIN bancario.</li>
+          <li>El mensaje <strong>ID=4</strong> de Diana al admin expone un código de autorización.</li>
+          <li>La corrección: <code>if msg.sender_id != uid AND msg.recipient_id != uid: return 403</code></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="accordion">
+      <button class="accordion-btn" onclick="toggleAccordion(this)">
+        🏁 Objetivo del ejercicio <span class="acc-arrow">▼</span>
+      </button>
+      <div class="accordion-body">
+        <p>Estando autenticado como <strong>bob</strong>, lee el mensaje <strong>ID=1</strong>
+        (Admin → Alice) y extrae la contraseña temporal que contiene.</p>
+        <p class="mt-1">Bonus: lee el mensaje ID=3 para obtener el PIN de Charlie.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/js/auth.js"></script>
+<script>
+  requireAuth();
+  loadCurrentUser();
+
+  document.getElementById('msg-id').addEventListener('input', e => {
+    document.getElementById('req-url').textContent = `GET /api/messages/${e.target.value}`;
+  });
+
+  async function loadInbox() {
+    const { data } = await apiFetch('/api/messages');
+    const inbox = document.getElementById('inbox');
+    if (!Array.isArray(data) || !data.length) {
+      inbox.innerHTML = '<p class="text-muted">No tienes mensajes en tu bandeja.</p>';
+      return;
+    }
+    inbox.innerHTML = data.map(m => `
+      <div class="card" style="padding:.85rem;cursor:pointer;margin-bottom:.75rem"
+           onclick="selectMsg(${m.id})">
+        <div class="flex">
+          <strong style="font-size:.9rem">${m.subject}</strong>
+          <span class="chip ${m.is_read ? 'chip-paid' : 'chip-pending'}">${m.is_read ? 'leído' : 'nuevo'}</span>
+        </div>
+        <div class="text-muted" style="font-size:.8rem;margin-top:.3rem">
+          De: ${m.sender} · ${m.date}
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function selectMsg(id) {
+    document.getElementById('msg-id').value = id;
+    document.getElementById('req-url').textContent = `GET /api/messages/${id}`;
+    fetchMessage();
+  }
+
+  async function fetchMessage() {
+    const id = document.getElementById('msg-id').value;
+    const { ok, data } = await apiFetch(`/api/messages/${id}`);
+    showResult('result', data, !ok);
+    if (ok && data.content) {
+      document.getElementById('msg-view').style.display = 'block';
+      document.getElementById('mv-subject').textContent = data.subject;
+      document.getElementById('mv-date').textContent    = data.date;
+      document.getElementById('mv-from').textContent    = `user_id: ${data.sender_id}`;
+      document.getElementById('mv-to').textContent      = `user_id: ${data.recipient_id}`;
+      document.getElementById('mv-body').textContent    = data.content;
+    }
+  }
+
+  async function autoEnum() {
+    const box = document.getElementById('result');
+    box.className = 'result-box visible';
+    box.textContent = 'Enumerando mensajes 1–5...\n\n';
+    for (let i = 1; i <= 5; i++) {
+      const { ok, data } = await apiFetch(`/api/messages/${i}`);
+      box.textContent += `[ID ${i}] ${ok
+        ? `"${data.subject}" | from=${data.sender_id} to=${data.recipient_id}`
+        : `Error: ${data.error}`}\n`;
+      await new Promise(r => setTimeout(r, 120));
+    }
+  }
+
+  loadInbox();
+</script>
+</body>
+</html>

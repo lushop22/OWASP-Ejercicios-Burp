@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ejercicio 1 — Perfil de Usuario IDOR</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <div class="navbar-brand">🏦 Vuln<span>Bank</span></div>
+  <div class="navbar-user">
+    <span>👤 <strong data-user-name>…</strong> (ID: <strong data-user-id>…</strong>)</span>
+    <a href="/dashboard.html">← Dashboard</a>
+    <a href="#" onclick="logout()">Salir</a>
+  </div>
+</nav>
+
+<div class="container">
+
+  <div class="card">
+    <div class="card-header">
+      <span class="ex-badge">Ejercicio 1</span>
+      <h2>🔍 IDOR en Perfil de Usuario</h2>
+    </div>
+
+    <div class="vuln-banner">
+      <h3>Vulnerabilidad: Insecure Direct Object Reference (IDOR)</h3>
+      <p>El endpoint <code>GET /api/users/{id}/profile</code> devuelve datos sensibles de
+      <strong>cualquier usuario</strong> sin verificar que el token JWT corresponda al
+      <code>user_id</code> solicitado. Un atacante solo necesita cambiar el número en la URL.</p>
+    </div>
+
+    <div class="grid-2">
+      <!-- Tu perfil legítimo -->
+      <div>
+        <h3 style="margin-bottom:1rem;font-size:1rem;">✅ Tu perfil (acceso legítimo)</h3>
+        <div id="my-profile" class="info-grid">
+          <div class="text-muted">Cargando…</div>
+        </div>
+      </div>
+
+      <!-- Exploit IDOR -->
+      <div>
+        <h3 style="margin-bottom:1rem;font-size:1rem;">🔴 Probar IDOR</h3>
+        <div class="form-group">
+          <label>User ID objetivo</label>
+          <input type="number" id="target-id" value="1" min="1" max="10"
+                 placeholder="Ej: 1 (admin)">
+        </div>
+        <div class="flex">
+          <button class="btn btn-danger" onclick="fetchProfile()">
+            Solicitar perfil
+          </button>
+          <span class="tag" id="req-url">GET /api/users/1/profile</span>
+        </div>
+        <div id="result" class="result-box mt-2"></div>
+      </div>
+    </div>
+
+    <hr class="separator">
+
+    <!-- Instrucciones Burp Suite -->
+    <div class="accordion">
+      <button class="accordion-btn" onclick="toggleAccordion(this)">
+        🔧 Instrucciones con Burp Suite <span class="acc-arrow">▼</span>
+      </button>
+      <div class="accordion-body">
+        <ol>
+          <li>Abre <strong>Burp Suite</strong> y activa el <strong>Interceptor</strong> (Proxy → Intercept → ON).</li>
+          <li>Configura tu navegador para usar el proxy de Burp (127.0.0.1:8080).</li>
+          <li>En esta página, ingresa cualquier ID en el campo y haz clic en <em>"Solicitar perfil"</em>.</li>
+          <li>En Burp Suite, verás la petición: <code>GET /api/users/2/profile HTTP/1.1</code></li>
+          <li>Modifica el número en la URL. Por ejemplo, cambia <code>/users/<strong>2</strong>/profile</code>
+              a <code>/users/<strong>1</strong>/profile</code> para obtener el perfil del admin.</li>
+          <li>Reenvía la petición modificada y observa la respuesta.</li>
+        </ol>
+        <p class="mt-2"><strong>También puedes usar Burp Repeater:</strong> click derecho en la petición → "Send to Repeater" → modifica el ID y envía.</p>
+      </div>
+    </div>
+
+    <div class="accordion">
+      <button class="accordion-btn" onclick="toggleAccordion(this)">
+        💡 Pistas <span class="acc-arrow">▼</span>
+      </button>
+      <div class="accordion-body">
+        <ul>
+          <li>Los IDs de usuario van del <strong>1 al 5</strong>. El ID 1 es el admin.</li>
+          <li>Busca campos como <code>ssn</code>, <code>balance</code>, <code>address</code>, <code>phone</code>.</li>
+          <li>El token JWT no se valida contra el <code>user_id</code> de la URL — solo verifica que sea válido.</li>
+          <li>La <strong>corrección</strong> sería agregar: <code>if user_id != current_user_id: return 403</code></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="accordion">
+      <button class="accordion-btn" onclick="toggleAccordion(this)">
+        🏁 Objetivo del ejercicio <span class="acc-arrow">▼</span>
+      </button>
+      <div class="accordion-body">
+        <p>Obtén el <strong>SSN y saldo bancario del admin</strong> (ID=1) estando autenticado como un usuario regular.</p>
+        <p class="mt-1">Flag: cuando veas <code>"role": "admin"</code> y el SSN <code>000-00-0001</code> en la respuesta.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/js/auth.js"></script>
+<script>
+  requireAuth();
+
+  const urlInput = document.getElementById('target-id');
+  urlInput.addEventListener('input', () => {
+    document.getElementById('req-url').textContent = `GET /api/users/${urlInput.value}/profile`;
+  });
+
+  async function loadMyProfile() {
+    const user = await loadCurrentUser();
+    if (!user) return;
+    const res  = await fetch(`/api/users/${user.id}/profile`, { headers: authHeaders() });
+    const data = await res.json();
+    document.getElementById('my-profile').innerHTML = `
+      <div class="info-item"><label>ID</label><span>${data.id}</span></div>
+      <div class="info-item"><label>Usuario</label><span>${data.username}</span></div>
+      <div class="info-item"><label>Nombre</label><span>${data.full_name}</span></div>
+      <div class="info-item"><label>Email</label><span>${data.email}</span></div>
+      <div class="info-item"><label>Teléfono</label><span class="sensitive">${data.phone}</span></div>
+      <div class="info-item"><label>Dirección</label><span class="sensitive">${data.address}</span></div>
+      <div class="info-item"><label>SSN</label><span class="sensitive">${data.ssn}</span></div>
+      <div class="info-item"><label>Saldo</label><span class="sensitive">$${data.balance?.toLocaleString('en-US',{minimumFractionDigits:2})}</span></div>
+      <div class="info-item"><label>Rol</label><span><span class="chip chip-${data.role}">${data.role}</span></span></div>
+    `;
+  }
+
+  async function fetchProfile() {
+    const id  = document.getElementById('target-id').value;
+    const url = `/api/users/${id}/profile`;
+    const { ok, data } = await apiFetch(url);
+    showResult('result', data, !ok);
+  }
+
+  loadMyProfile();
+</script>
+</body>
+</html>

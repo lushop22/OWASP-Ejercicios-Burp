@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="UTF-8"><title>EJ2 — Base64 "Cifrado"</title><link rel="stylesheet" href="/css/style.css"></head>
+<body>
+<nav class="navbar"><div class="navbar-brand">🔑 Crypto<span>Vault</span></div>
+<div class="navbar-user"><span>👤 <strong data-user-name>…</strong></span><a href="/dashboard.html">← Dashboard</a><a href="#" onclick="logout()">Salir</a></div></nav>
+<div class="container">
+<div class="card">
+  <div class="card-header"><span class="ex-badge">Ejercicio 2</span><h2>📦 Base64 como "Cifrado" — Token sin Integridad</h2></div>
+  <div class="vuln-banner">
+    <h3>Falla: codificación ≠ cifrado. Token sin HMAC.</h3>
+    <p>El sistema usa <strong>base64 puro</strong> como "token seguro". Base64 es <em>codificación reversible</em>, no cifrado.
+    Cualquier persona puede decodificar, modificar el JSON (ej. cambiar <code>role</code>), re-encodificar y obtener acceso elevado.
+    La corrección requiere HMAC o un sistema de firma (JWT, PASETO).</p>
+  </div>
+
+  <div class="grid-2">
+    <!-- Paso 1: ver token actual -->
+    <div>
+      <h3 style="font-size:1rem;margin-bottom:.75rem">Paso 1 — Ver tu token actual</h3>
+      <button class="btn btn-primary btn-sm" onclick="loadToken()">GET /api/token/info</button>
+      <div id="r-token" class="result-box mt-2"></div>
+      <div id="decoded-view" style="display:none;margin-top:.75rem">
+        <p style="font-size:.85rem;font-weight:600;margin-bottom:.3rem">Contenido decodificado (PII expuesta):</p>
+        <div id="r-decoded" class="result-box" style="background:#0d47a1;color:#fff"></div>
+      </div>
+    </div>
+    <!-- Paso 2: forjar -->
+    <div>
+      <h3 style="font-size:1rem;margin-bottom:.75rem">Paso 2 — Modificar el token</h3>
+      <div class="form-group">
+        <label>JSON a encodificar (edita el role)</label>
+        <textarea id="payload-edit" rows="6"
+          style="width:100%;padding:.6rem;border:1.5px solid var(--border);border-radius:6px;font-family:monospace;font-size:.82rem"
+          placeholder='{"user_id":2,"username":"alice","role":"admin",...}'></textarea>
+      </div>
+      <div class="flex mb-1">
+        <button class="btn btn-danger" onclick="forgeToken()">🔨 Encodificar en base64</button>
+      </div>
+      <div id="r-forged" class="result-box"></div>
+    </div>
+  </div>
+
+  <!-- Paso 3: usar token forjado -->
+  <hr class="separator">
+  <h3 style="font-size:1rem;margin-bottom:.75rem">Paso 3 — Usar el token forjado</h3>
+  <div class="flex mb-1">
+    <button class="btn btn-danger" onclick="useForged()">Enviar token como X-Secure-Token</button>
+    <span class="tag" id="forged-preview">Token: (forja uno arriba)</span>
+  </div>
+  <div id="r-access" class="result-box"></div>
+
+  <hr class="separator">
+  <div class="accordion">
+    <button class="accordion-btn" onclick="toggleAccordion(this)">🔧 Instrucciones con Burp Suite <span class="acc-arrow">▼</span></button>
+    <div class="accordion-body">
+      <ol>
+        <li>Intercepta la respuesta de <code>POST /api/auth/login</code> — el campo <code>secure_token</code> es base64.</li>
+        <li>Copia el valor del <code>secure_token</code>.</li>
+        <li>En Burp → pestaña <strong>Decoder</strong> → pega el token → <strong>Decode as → Base64</strong>.</li>
+        <li>Verás el JSON con SSN, tarjeta de crédito y rol del usuario.</li>
+        <li>Modifica el JSON: cambia <code>"role":"user"</code> → <code>"role":"admin"</code>.</li>
+        <li>En Decoder: <strong>Encode as → Base64</strong> → copia el nuevo token.</li>
+        <li>Envía una petición a <code>GET /api/token/verify</code> con el header:
+          <code>X-Secure-Token: &lt;token_forjado&gt;</code></li>
+        <li>Status 200 con contenido del vault admin.</li>
+      </ol>
+    </div>
+  </div>
+  <div class="accordion">
+    <button class="accordion-btn" onclick="toggleAccordion(this)">💡 Pistas <span class="acc-arrow">▼</span></button>
+    <div class="accordion-body">
+      <ul>
+        <li>Base64 usa el alfabeto <code>A-Za-z0-9+/=</code> — siempre termina con <code>=</code> o <code>==</code>.</li>
+        <li>El token NO tiene firma (sin HMAC, sin JWT signature) — el servidor no puede detectar la modificación.</li>
+        <li>El JSON del token también expone SSN y número de tarjeta de crédito — violación de privacidad adicional.</li>
+        <li>Corrección: usar JWT con firma HMAC-SHA256 o PASETO para garantizar integridad.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="accordion">
+    <button class="accordion-btn" onclick="toggleAccordion(this)">🏁 Objetivos <span class="acc-arrow">▼</span></button>
+    <div class="accordion-body">
+      <ol>
+        <li>Decodificar el <code>secure_token</code> y extraer el SSN y tarjeta de crédito de tu usuario.</li>
+        <li>Modificar el token para cambiar <code>role</code> a <code>admin</code>.</li>
+        <li>Usar el token forjado para acceder al vault admin con contenido clasificado.</li>
+      </ol>
+    </div>
+  </div>
+</div>
+</div>
+<script src="/js/auth.js"></script>
+<script>
+  requireAuth(); loadCurrentUser();
+  let forgedTokenValue = null;
+
+  async function loadToken() {
+    const {ok, data} = await apiFetch('/api/token/info');
+    showResult('r-token', data, !ok);
+    if (ok && data.secure_token) {
+      const decoded = b64DecodeJSON(data.secure_token);
+      document.getElementById('decoded-view').style.display='block';
+      showResult('r-decoded', decoded);
+      // Pre-cargar en el textarea para editar
+      if (decoded) {
+        const admin_version = {...decoded, role:'admin'};
+        document.getElementById('payload-edit').value = JSON.stringify(admin_version, null, 2);
+      }
+    }
+  }
+
+  function forgeToken() {
+    try {
+      const json = JSON.parse(document.getElementById('payload-edit').value);
+      forgedTokenValue = btoa(JSON.stringify(json));
+      showResult('r-forged', {forged_token: forgedTokenValue, decoded_check: json});
+      document.getElementById('forged-preview').textContent = `Token: ${forgedTokenValue.slice(0,30)}…`;
+    } catch(e) { showResult('r-forged', {error: 'JSON inválido: '+e.message}, true); }
+  }
+
+  async function useForged() {
+    if (!forgedTokenValue) { showResult('r-access',{error:'Primero forja un token en el Paso 2'},true); return; }
+    const res = await fetch('/api/token/verify', {
+      headers: {'X-Secure-Token': forgedTokenValue, 'Content-Type': 'application/json'}
+    });
+    showResult('r-access', await res.json(), !res.ok);
+  }
+</script>
+</body>
+</html>

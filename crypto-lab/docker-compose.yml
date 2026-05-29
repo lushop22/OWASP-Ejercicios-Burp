@@ -1,0 +1,19 @@
+services:
+  cryptovault:
+    build: ./backend
+    container_name: cryptovault-lab
+    ports:
+      - "${PORT:-5002}:5002"
+    environment:
+      HOST:       "0.0.0.0"
+      PORT:       "5002"
+      DOMAIN:     "${DOMAIN:-cryptovault.local}"
+      SECRET_KEY: "${SECRET_KEY:-secret}"
+      DATABASE:   "/data/cryptovault.db"
+    volumes:
+      - cryptovault_data:/data
+    restart: unless-stopped
+
+volumes:
+  cryptovault_data:
+    name: cryptovault-lab-data

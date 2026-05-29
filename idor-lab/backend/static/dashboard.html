@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — VulnBank IDOR Lab</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <div class="navbar-brand">🏦 Vuln<span>Bank</span></div>
+  <div class="navbar-user">
+    <span>👤 <strong data-user-name>…</strong> (ID: <strong data-user-id>…</strong>)</span>
+    <span>💰 <strong data-user-balance>…</strong></span>
+    <a href="#" onclick="logout()">Cerrar sesión</a>
+  </div>
+</nav>
+
+<div class="container">
+
+  <!-- Encabezado -->
+  <div class="card">
+    <div class="card-header">
+      <h2>🎯 Laboratorio IDOR — OWASP A01:2025 Broken Access Control</h2>
+    </div>
+    <div class="vuln-banner">
+      <h3>⚠️ Sobre este laboratorio</h3>
+      <p>Este entorno simula la aplicación bancaria <strong>VulnBank</strong>, que contiene
+      <strong>5 vulnerabilidades IDOR (Insecure Direct Object Reference)</strong> intencionalmente
+      expuestas. Tu objetivo es identificar y explotar cada una usando <strong>Burp Suite</strong>
+      para interceptar y modificar las peticiones HTTP.</p>
+    </div>
+    <div class="safe-banner">
+      <h3>📖 ¿Qué es IDOR?</h3>
+      <p>IDOR ocurre cuando una aplicación usa un identificador controlable por el usuario
+      (ID en URL, parámetro, cookie) para acceder a objetos sin verificar si el usuario
+      autenticado tiene permiso. Al cambiar <code>GET /api/users/<strong>2</strong>/profile</code>
+      por <code>GET /api/users/<strong>1</strong>/profile</code> podrías leer datos del admin.</p>
+    </div>
+    <div class="flex flex-wrap mt-2">
+      <span class="tag">Proxy: Burp Suite</span>
+      <span class="tag">Método: Intercept &amp; Modify</span>
+      <span class="tag">OWASP: A01:2025</span>
+      <span class="tag">CVSS: Alto</span>
+    </div>
+  </div>
+
+  <!-- Grid de ejercicios -->
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1.25rem">
+
+    <a class="ex-card" href="/exercise1.html">
+      <div class="ex-num">Ejercicio 1</div>
+      <h3>🔍 Perfil de Usuario</h3>
+      <p>Accede al perfil privado de otros usuarios cambiando el <code>user_id</code> en la URL. Expone SSN, saldo, dirección y teléfono.</p>
+      <div class="flex">
+        <span class="difficulty diff-easy">Fácil</span>
+        <span class="tag">GET /api/users/{id}/profile</span>
+      </div>
+    </a>
+
+    <a class="ex-card" href="/exercise2.html">
+      <div class="ex-num">Ejercicio 2</div>
+      <h3>🧾 Facturas Confidenciales</h3>
+      <p>Los IDs de facturas son secuenciales. Enumera y accede a facturas de otros clientes con datos de tarjeta.</p>
+      <div class="flex">
+        <span class="difficulty diff-easy">Fácil</span>
+        <span class="tag">GET /api/invoices/{id}</span>
+      </div>
+    </a>
+
+    <a class="ex-card" href="/exercise3.html">
+      <div class="ex-num">Ejercicio 3</div>
+      <h3>✉️ Mensajes Privados</h3>
+      <p>Lee mensajes privados entre otros usuarios. Algunos contienen contraseñas, PINs y datos confidenciales.</p>
+      <div class="flex">
+        <span class="difficulty diff-medium">Medio</span>
+        <span class="tag">GET /api/messages/{id}</span>
+      </div>
+    </a>
+
+    <a class="ex-card" href="/exercise4.html">
+      <div class="ex-num">Ejercicio 4</div>
+      <h3>📁 Documentos Privados</h3>
+      <p>Descarga archivos confidenciales de otros usuarios: declaraciones de renta, contratos, cuentas offshore.</p>
+      <div class="flex">
+        <span class="difficulty diff-medium">Medio</span>
+        <span class="tag">GET /api/files/{id}</span>
+      </div>
+    </a>
+
+    <a class="ex-card" href="/exercise5.html">
+      <div class="ex-num">Ejercicio 5</div>
+      <h3>⚙️ IDOR de Escritura + API Key</h3>
+      <p>Modifica el email de otro usuario (account takeover) y extrae API keys privadas cambiando el <code>user_id</code> en la petición.</p>
+      <div class="flex">
+        <span class="difficulty diff-hard">Difícil</span>
+        <span class="tag">PUT /api/account/{id}/email</span>
+      </div>
+    </a>
+
+  </div>
+
+  <!-- Usuarios del lab (referencia) -->
+  <div class="card mt-3">
+    <div class="card-header">
+      <h2>👥 Usuarios del laboratorio</h2>
+    </div>
+    <table id="users-table">
+      <thead>
+        <tr><th>ID</th><th>Usuario</th><th>Rol</th></tr>
+      </thead>
+      <tbody id="users-body">
+        <tr><td colspan="3" class="text-muted">Cargando…</td></tr>
+      </tbody>
+    </table>
+    <p class="text-muted mt-1">Usa estos IDs como referencia para modificar peticiones en Burp Suite.</p>
+  </div>
+
+</div>
+
+<script src="/js/auth.js"></script>
+<script>
+  requireAuth();
+  loadCurrentUser();
+
+  fetch('/api/users', { headers: authHeaders() })
+    .then(r => r.json())
+    .then(users => {
+      const tbody = document.getElementById('users-body');
+      tbody.innerHTML = users.map(u => `
+        <tr>
+          <td><strong>${u.id}</strong></td>
+          <td>${u.username}</td>
+          <td><span class="chip chip-${u.role}">${u.role}</span></td>
+        </tr>
+      `).join('');
+    });
+</script>
+</body>
+</html>

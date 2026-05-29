@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ejercicio 1 — Debug Mode</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <div class="navbar-brand">🔐 Secure<span>Corp</span></div>
+  <div class="navbar-user">
+    <span>👤 <strong data-user-name>…</strong></span>
+    <a href="/dashboard.html">← Dashboard</a><a href="#" onclick="logout()">Salir</a>
+  </div>
+</nav>
+<div class="container">
+  <div class="card">
+    <div class="card-header">
+      <span class="ex-badge">Ejercicio 1</span>
+      <h2>🐛 Debug Mode Activo &amp; Stack Traces Verbosos</h2>
+    </div>
+    <div class="vuln-banner">
+      <h3>Misconfiguration: Modo debug activo en producción</h3>
+      <p>El entorno de <strong>producción</strong> tiene el debug habilitado. Esto expone:
+      un endpoint <code>/api/debug</code> con todos los secretos de infraestructura,
+      un <code>/api/_health</code> con el JWT secret, y errores con stack traces completos
+      que revelan paths internos y consultas SQL.</p>
+    </div>
+    <div class="grid-2">
+      <!-- Panel A: Debug endpoint -->
+      <div>
+        <h3 style="font-size:1rem;margin-bottom:.75rem">🔴 A) Endpoint /api/debug olvidado</h3>
+        <p class="text-muted mb-1" style="font-size:.85rem">No requiere autenticación. Expone toda la configuración.</p>
+        <div class="flex mb-1">
+          <button class="btn btn-danger" onclick="hitDebug()">GET /api/debug</button>
+          <button class="btn btn-outline btn-sm" onclick="hitHealth()">GET /api/_health</button>
+        </div>
+        <div id="result-debug" class="result-box"></div>
+      </div>
+      <!-- Panel B: Stack trace -->
+      <div>
+        <h3 style="font-size:1rem;margin-bottom:.75rem">🔴 B) Stack trace en errores SQL</h3>
+        <p class="text-muted mb-1" style="font-size:.85rem">Agrega <code>'</code> al parámetro para romper la query y obtener el traceback.</p>
+        <div class="form-group">
+          <label>Parámetro q (búsqueda de usuarios)</label>
+          <input type="text" id="search-q" value="alice" placeholder="Prueba con: '">
+        </div>
+        <div class="flex mb-1">
+          <button class="btn btn-danger" onclick="triggerError()">GET /api/users/search?q=…</button>
+          <span class="tag" id="search-url">GET /api/users/search?q=alice</span>
+        </div>
+        <div id="result-search" class="result-box"></div>
+      </div>
+    </div>
+    <hr class="separator">
+    <div class="accordion">
+      <button class="accordion-btn" onclick="toggleAccordion(this)">🔧 Instrucciones con Burp Suite <span class="acc-arrow">▼</span></button>
+      <div class="accordion-body">
+        <ol>
+          <li>Activa el Interceptor en Burp Suite.</li>
+          <li>Haz clic en <strong>"GET /api/debug"</strong> — NO requiere autenticación.</li>
+          <li>En Burp verás: <code>GET /api/debug HTTP/1.1</code> — reenvía sin modificar.</li>
+          <li>En la respuesta busca los campos: <code>config.JWT_SECRET</code>, <code>config.DATABASE_PASSWORD</code>, <code>config.AWS_SECRET_ACCESS_KEY</code>.</li>
+          <li>Para el stack trace: intercepta <code>GET /api/users/search?q=alice</code>, cambia <code>q=alice</code> por <code>q='</code> en Repeater.</li>
+          <li>La respuesta 500 contendrá el traceback completo con el path de la base de datos y la query SQL vulnerable.</li>
+        </ol>
+      </div>
+    </div>
+    <div class="accordion">
+      <button class="accordion-btn" onclick="toggleAccordion(this)">💡 Pistas <span class="acc-arrow">▼</span></button>
+      <div class="accordion-body">
+        <ul>
+          <li><code>/api/debug</code> no requiere token — es accesible sin autenticación.</li>
+          <li>Busca el campo <code>env_vars</code> para ver todas las variables de entorno del proceso.</li>
+          <li><code>/api/_health</code> expone el <code>jwt_secret</code> directamente en la respuesta.</li>
+          <li>Con el JWT secret obtenido podrías forjar tokens arbitrarios.</li>
+          <li>El stack trace revela: path de la DB, versión de Python/Flask, y la query SQL exacta construida con concatenación.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="accordion">
+      <button class="accordion-btn" onclick="toggleAccordion(this)">🏁 Objetivos <span class="acc-arrow">▼</span></button>
+      <div class="accordion-body">
+        <ol>
+          <li>Obtener el <strong>JWT_SECRET</strong> y la <strong>AWS_SECRET_ACCESS_KEY</strong> desde <code>/api/debug</code>.</li>
+          <li>Obtener el <code>jwt_secret</code> desde <code>/api/_health</code>.</li>
+          <li>Provocar un error 500 con <code>q='</code> y extraer el <strong>path de la base de datos</strong> y la <strong>query SQL</strong> del traceback.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="/js/auth.js"></script>
+<script>
+  requireAuth(); loadCurrentUser();
+  document.getElementById('search-q').addEventListener('input', e => {
+    document.getElementById('search-url').textContent = `GET /api/users/search?q=${e.target.value}`;
+  });
+  async function hitDebug() {
+    const res  = await fetch('/api/debug');
+    const data = await res.json();
+    showResult('result-debug', data);
+  }
+  async function hitHealth() {
+    const res  = await fetch('/api/_health');
+    const data = await res.json();
+    showResult('result-debug', data);
+  }
+  async function triggerError() {
+    const q   = document.getElementById('search-q').value;
+    const res = await fetch(`/api/users/search?q=${encodeURIComponent(q)}`, { headers: authHeaders() });
+    const data = await res.json();
+    showResult('result-search', data, !res.ok);
+  }
+</script>
+</body>
+</html>

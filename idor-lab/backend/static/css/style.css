@@ -1,0 +1,301 @@
+:root {
+  --primary: #1a237e;
+  --secondary: #283593;
+  --accent: #e53935;
+  --success: #2e7d32;
+  --warning: #f57f17;
+  --bg: #f0f2f5;
+  --card: #ffffff;
+  --text: #212121;
+  --muted: #757575;
+  --border: #e0e0e0;
+  --vuln: #b71c1c;
+  --vuln-bg: #ffebee;
+  --safe: #1b5e20;
+  --safe-bg: #e8f5e9;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+/* ── Navbar ── */
+.navbar {
+  background: var(--primary);
+  color: #fff;
+  padding: 0 2rem;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 2px 8px rgba(0,0,0,.3);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.navbar-brand { font-size: 1.25rem; font-weight: 700; letter-spacing: .5px; }
+.navbar-brand span { color: #ef9a9a; }
+.navbar-user { display: flex; align-items: center; gap: 1rem; font-size: .9rem; }
+.navbar-user a { color: #90caf9; text-decoration: none; }
+.navbar-user a:hover { color: #fff; }
+
+/* ── Layout ── */
+.container { max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+/* ── Cards ── */
+.card {
+  background: var(--card);
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 1px 4px rgba(0,0,0,.08);
+}
+.card-header {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  margin-bottom: 1.25rem;
+  padding-bottom: 1rem;
+  border-bottom: 2px solid var(--border);
+}
+.card-header h2 { font-size: 1.15rem; font-weight: 600; }
+
+/* ── Exercise badge ── */
+.ex-badge {
+  background: var(--primary);
+  color: #fff;
+  border-radius: 20px;
+  padding: .25rem .75rem;
+  font-size: .8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ── Vulnerability banner ── */
+.vuln-banner {
+  background: var(--vuln-bg);
+  border-left: 4px solid var(--vuln);
+  padding: 1rem 1.25rem;
+  border-radius: 0 6px 6px 0;
+  margin-bottom: 1.25rem;
+}
+.vuln-banner h3 { color: var(--vuln); font-size: .95rem; margin-bottom: .4rem; }
+.vuln-banner p  { font-size: .88rem; color: #555; line-height: 1.5; }
+
+.safe-banner {
+  background: var(--safe-bg);
+  border-left: 4px solid var(--safe);
+  padding: 1rem 1.25rem;
+  border-radius: 0 6px 6px 0;
+  margin-bottom: 1.25rem;
+}
+.safe-banner h3 { color: var(--safe); font-size: .95rem; margin-bottom: .4rem; }
+.safe-banner p  { font-size: .88rem; color: #555; line-height: 1.5; }
+
+/* ── Forms ── */
+.form-group { margin-bottom: 1rem; }
+.form-group label { display: block; font-size: .875rem; font-weight: 600; margin-bottom: .4rem; }
+.form-group input, .form-group select {
+  width: 100%;
+  padding: .6rem .9rem;
+  border: 1.5px solid var(--border);
+  border-radius: 6px;
+  font-size: .95rem;
+  transition: border-color .2s;
+}
+.form-group input:focus, .form-group select:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+.btn {
+  padding: .6rem 1.4rem;
+  border: none;
+  border-radius: 6px;
+  font-size: .95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity .15s, transform .1s;
+}
+.btn:hover   { opacity: .88; transform: translateY(-1px); }
+.btn:active  { transform: translateY(0); }
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-danger  { background: var(--accent);  color: #fff; }
+.btn-success { background: var(--success); color: #fff; }
+.btn-outline {
+  background: transparent;
+  border: 2px solid var(--primary);
+  color: var(--primary);
+}
+.btn-sm { padding: .35rem .9rem; font-size: .82rem; }
+
+/* ── Result box ── */
+.result-box {
+  background: #1a1a2e;
+  color: #a8ff78;
+  border-radius: 6px;
+  padding: 1.1rem 1.25rem;
+  font-family: 'Courier New', monospace;
+  font-size: .82rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-all;
+  min-height: 60px;
+  max-height: 380px;
+  overflow-y: auto;
+  display: none;
+}
+.result-box.visible { display: block; }
+.result-box.error   { color: #ff6b6b; }
+
+/* ── Tables ── */
+table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+th {
+  background: var(--primary);
+  color: #fff;
+  text-align: left;
+  padding: .65rem 1rem;
+  font-weight: 600;
+  font-size: .82rem;
+  letter-spacing: .3px;
+}
+td { padding: .6rem 1rem; border-bottom: 1px solid var(--border); }
+tr:hover td { background: #f5f5f5; }
+
+/* ── Status chips ── */
+.chip {
+  display: inline-block;
+  padding: .2rem .7rem;
+  border-radius: 20px;
+  font-size: .78rem;
+  font-weight: 600;
+}
+.chip-paid    { background: #e8f5e9; color: #2e7d32; }
+.chip-pending { background: #fff3e0; color: #e65100; }
+.chip-admin   { background: #e8eaf6; color: #283593; }
+.chip-user    { background: #f3e5f5; color: #6a1b9a; }
+
+/* ── Hints accordion ── */
+.accordion { margin-top: 1rem; }
+.accordion-btn {
+  width: 100%;
+  text-align: left;
+  background: #f5f5f5;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: .7rem 1rem;
+  font-size: .88rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: .4rem;
+}
+.accordion-btn:hover { background: #eeeeee; }
+.accordion-body {
+  display: none;
+  padding: 1rem 1.25rem;
+  background: #fafafa;
+  border: 1px solid var(--border);
+  border-radius: 0 0 6px 6px;
+  font-size: .875rem;
+  line-height: 1.6;
+}
+.accordion-body.open { display: block; }
+.accordion-body code {
+  background: #e8eaf6;
+  padding: .1rem .4rem;
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: .82rem;
+}
+.accordion-body ol, .accordion-body ul { padding-left: 1.4rem; }
+.accordion-body li { margin-bottom: .3rem; }
+
+/* ── Grid helpers ── */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+.grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 1.5rem; }
+@media (max-width: 768px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+/* ── Login page ── */
+.login-wrap {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #1a237e 0%, #283593 50%, #3949ab 100%);
+}
+.login-card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 2.5rem 2rem;
+  width: 100%;
+  max-width: 400px;
+  box-shadow: 0 8px 32px rgba(0,0,0,.25);
+}
+.login-logo { text-align: center; margin-bottom: 1.5rem; }
+.login-logo h1 { font-size: 1.8rem; font-weight: 800; color: var(--primary); }
+.login-logo p  { font-size: .85rem; color: var(--muted); }
+
+/* ── Dashboard exercise cards ── */
+.ex-card {
+  background: var(--card);
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+  box-shadow: 0 1px 4px rgba(0,0,0,.07);
+  transition: box-shadow .2s, transform .15s;
+  text-decoration: none;
+  color: var(--text);
+}
+.ex-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,.12); transform: translateY(-2px); }
+.ex-card .ex-num { font-size: .75rem; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+.ex-card h3 { font-size: 1rem; font-weight: 700; }
+.ex-card p  { font-size: .85rem; color: var(--muted); line-height: 1.4; }
+.ex-card .difficulty {
+  font-size: .75rem;
+  font-weight: 700;
+  padding: .15rem .6rem;
+  border-radius: 20px;
+  width: fit-content;
+}
+.diff-easy   { background: #e8f5e9; color: #2e7d32; }
+.diff-medium { background: #fff3e0; color: #e65100; }
+.diff-hard   { background: #fce4ec; color: #c62828; }
+
+/* ── Info grid ── */
+.info-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: .75rem; }
+.info-item label { font-size: .75rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; display: block; margin-bottom: .2rem; }
+.info-item span  { font-size: .95rem; }
+.info-item span.sensitive { color: var(--vuln); font-weight: 600; }
+
+/* ── Misc ── */
+.separator { border: none; border-top: 2px solid var(--border); margin: 1.5rem 0; }
+.text-muted  { color: var(--muted); font-size: .85rem; }
+.text-danger { color: var(--vuln); }
+.text-success{ color: var(--safe); }
+.mt-1 { margin-top: .5rem; }
+.mt-2 { margin-top: 1rem; }
+.mt-3 { margin-top: 1.5rem; }
+.mb-1 { margin-bottom: .5rem; }
+.flex { display: flex; align-items: center; gap: .75rem; }
+.flex-wrap { flex-wrap: wrap; }
+.tag {
+  background: #e8eaf6;
+  color: var(--secondary);
+  padding: .15rem .6rem;
+  border-radius: 4px;
+  font-size: .78rem;
+  font-weight: 600;
+  font-family: monospace;
+}

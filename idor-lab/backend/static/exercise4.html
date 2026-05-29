@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ejercicio 4 — Documentos Privados IDOR</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <div class="navbar-brand">🏦 Vuln<span>Bank</span></div>
+  <div class="navbar-user">
+    <span>👤 <strong data-user-name>…</strong> (ID: <strong data-user-id>…</strong>)</span>
+    <a href="/dashboard.html">← Dashboard</a>
+    <a href="#" onclick="logout()">Salir</a>
+  </div>
+</nav>
+
+<div class="container">
+
+  <div class="card">
+    <div class="card-header">
+      <span class="ex-badge">Ejercicio 4</span>
+      <h2>📁 IDOR en Descarga de Documentos</h2>
+    </div>
+
+    <div class="vuln-banner">
+      <h3>Vulnerabilidad: IDOR en acceso a archivos confidenciales</h3>
+      <p>El endpoint <code>GET /api/files/{id}</code> sirve el contenido completo de cualquier
+      archivo (declaraciones de renta, contratos, cuentas offshore) sin verificar que el
+      <code>owner_id</code> del archivo coincida con el usuario del token. Esto permite que
+      cualquier usuario autenticado acceda a documentos privados de otros clientes.</p>
+    </div>
+
+    <div class="grid-2">
+      <!-- Mis archivos -->
+      <div>
+        <h3 style="margin-bottom:1rem;font-size:1rem;">✅ Tus documentos</h3>
+        <div id="my-files">
+          <div class="text-muted">Cargando…</div>
+        </div>
+      </div>
+
+      <!-- Exploit -->
+      <div>
+        <h3 style="margin-bottom:1rem;font-size:1rem;">🔴 Acceder a archivos ajenos</h3>
+        <div class="form-group">
+          <label>File ID objetivo</label>
+          <input type="number" id="file-id" value="1" min="1" max="10">
+        </div>
+        <div class="flex mb-1">
+          <button class="btn btn-danger" onclick="fetchFile()">Descargar archivo</button>
+          <span class="tag" id="req-url">GET /api/files/1</span>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="autoEnum()">
+          🔁 Enumerar archivos 1–6
+        </button>
+        <div id="result" class="result-box mt-2"></div>
+      </div>
+    </div>
+
+    <!-- Vista del archivo -->
+    <div id="file-view" style="display:none" class="mt-3">
+      <hr class="separator">
+      <h3 style="font-size:1rem;margin-bottom:1rem;">📄 Contenido del archivo</h3>
+      <div class="card" style="background:#fafafa">
+        <div class="flex mb-1">
+          <span id="fv-icon" style="font-size:1.5rem"></span>
+          <div>
+            <strong id="fv-name"></strong>
+            <div class="text-muted" style="font-size:.8rem">
+              <span id="fv-type"></span> · <span id="fv-size"></span> bytes · <span id="fv-date"></span>
+            </div>
+          </div>
+          <span class="chip chip-pending" id="fv-owner">owner_id: ?</span>
+        </div>
+        <pre id="fv-content" style="white-space:pre-wrap;font-size:.88rem;line-height:1.6;background:#fff;padding:1rem;border-radius:6px;border:1px solid var(--border);margin-top:.75rem"></pre>
+      </div>
+    </div>
+
+    <hr class="separator">
+
+    <div class="accordion">
+      <button class="accordion-btn" onclick="toggleAccordion(this)">
+        🔧 Instrucciones con Burp Suite <span class="acc-arrow">▼</span>
+      </button>
+      <div class="accordion-body">
+        <ol>
+          <li>Haz clic en un documento de tu lista para capturar la petición.</li>
+          <li>En Burp Suite: click derecho → <strong>"Send to Repeater"</strong>.</li>
+          <li>En la pestaña Repeater, modifica el ID en la URL:
+            <code>GET /api/files/<strong>5</strong></code> (archivo offshore de Diana).</li>
+          <li>Observa el campo <code>content</code> en la respuesta.</li>
+          <li>Para automatizar la enumeración, usa <strong>Intruder</strong> con payload tipo Numbers 1–6.</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="accordion">
+      <button class="accordion-btn" onclick="toggleAccordion(this)">
+        💡 Pistas <span class="acc-arrow">▼</span>
+      </button>
+      <div class="accordion-body">
+        <ul>
+          <li>Hay <strong>6 archivos</strong> en el sistema (IDs 1–6).</li>
+          <li>El archivo <strong>ID=5</strong> contiene detalles de una cuenta offshore con saldo millonario.</li>
+          <li>El archivo <strong>ID=6</strong> es del admin y contiene credenciales de todos los usuarios.</li>
+          <li>Los campos sensibles son: <code>content</code>, <code>filename</code>, <code>owner_id</code>.</li>
+          <li>La corrección: verificar <code>file.owner_id == token.user_id</code> antes de retornar el archivo.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="accordion">
+      <button class="accordion-btn" onclick="toggleAccordion(this)">
+        🏁 Objetivo del ejercicio <span class="acc-arrow">▼</span>
+      </button>
+      <div class="accordion-body">
+        <p>Accede al archivo <strong>ID=6</strong> que contiene el backup de credenciales del admin.</p>
+        <p class="mt-1">Bonus: Lee el archivo <strong>ID=5</strong> de Diana para obtener su contraseña de banca online y el número de cuenta offshore.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/js/auth.js"></script>
+<script>
+  requireAuth();
+  loadCurrentUser();
+
+  const icons = { pdf: '📄', xlsx: '📊', txt: '📝', default: '📁' };
+
+  document.getElementById('file-id').addEventListener('input', e => {
+    document.getElementById('req-url').textContent = `GET /api/files/${e.target.value}`;
+  });
+
+  async function loadMyFiles() {
+    const { data } = await apiFetch('/api/files');
+    const div = document.getElementById('my-files');
+    if (!Array.isArray(data) || !data.length) {
+      div.innerHTML = '<p class="text-muted">No tienes documentos.</p>';
+      return;
+    }
+    div.innerHTML = data.map(f => `
+      <div class="card" style="padding:.85rem;cursor:pointer;margin-bottom:.75rem;display:flex;align-items:center;gap:.75rem"
+           onclick="selectFile(${f.id})">
+        <span style="font-size:1.5rem">${icons[f.file_type] || icons.default}</span>
+        <div style="flex:1">
+          <div style="font-weight:600;font-size:.9rem">${f.filename}</div>
+          <div class="text-muted" style="font-size:.78rem">${f.description} · ${f.size} bytes</div>
+        </div>
+        <span class="tag">${f.file_type}</span>
+      </div>
+    `).join('');
+  }
+
+  function selectFile(id) {
+    document.getElementById('file-id').value = id;
+    document.getElementById('req-url').textContent = `GET /api/files/${id}`;
+    fetchFile();
+  }
+
+  async function fetchFile() {
+    const id = document.getElementById('file-id').value;
+    const { ok, data } = await apiFetch(`/api/files/${id}`);
+    showResult('result', data, !ok);
+    if (ok && data.filename) {
+      const view = document.getElementById('file-view');
+      view.style.display = 'block';
+      document.getElementById('fv-icon').textContent    = icons[data.file_type] || icons.default;
+      document.getElementById('fv-name').textContent    = data.filename;
+      document.getElementById('fv-type').textContent    = data.file_type;
+      document.getElementById('fv-size').textContent    = data.size;
+      document.getElementById('fv-date').textContent    = data.upload_date;
+      document.getElementById('fv-owner').textContent   = `owner_id: ${data.owner_id}`;
+      document.getElementById('fv-content').textContent = data.content;
+    }
+  }
+
+  async function autoEnum() {
+    const box = document.getElementById('result');
+    box.className = 'result-box visible';
+    box.textContent = 'Enumerando archivos 1–6...\n\n';
+    for (let i = 1; i <= 6; i++) {
+      const { ok, data } = await apiFetch(`/api/files/${i}`);
+      box.textContent += `[ID ${i}] ${ok
+        ? `owner=${data.owner_id} | ${data.filename} (${data.file_type})`
+        : `Error: ${data.error}`}\n`;
+      await new Promise(r => setTimeout(r, 120));
+    }
+  }
+
+  loadMyFiles();
+</script>
+</body>
+</html>

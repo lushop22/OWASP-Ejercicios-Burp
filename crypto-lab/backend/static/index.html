@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>CryptoVault — Crypto Failures Lab</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="login-wrap">
+  <div class="login-card">
+    <div class="login-logo">
+      <h1>🔑 CryptoVault</h1>
+      <p>Cryptographic Failures Lab — OWASP A04:2025</p>
+      <p class="text-danger" style="margin-top:.5rem;font-size:.75rem;font-weight:700;">⚠️ LABORATORIO — INTENCIONALMENTE VULNERABLE</p>
+    </div>
+    <div id="err" style="display:none;background:#ffebee;color:#c62828;padding:.75rem 1rem;border-radius:6px;font-size:.875rem;margin-bottom:1rem"></div>
+    <form id="form">
+      <div class="form-group"><label>Usuario</label><input type="text" id="u" placeholder="alice" autocomplete="off" required></div>
+      <div class="form-group"><label>Contraseña</label><input type="password" id="p" placeholder="••••••••" required></div>
+      <button type="submit" class="btn btn-primary" style="width:100%">Entrar al Vault</button>
+    </form>
+    <hr class="separator">
+    <p style="font-size:.8rem;color:var(--muted);margin-bottom:.6rem;font-weight:600">Usuarios del lab:</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.4rem;font-size:.78rem">
+      <div class="tag" style="cursor:pointer" onclick="f('alice','alice123')">alice / alice123</div>
+      <div class="tag" style="cursor:pointer" onclick="f('bob','password')">bob / password</div>
+      <div class="tag" style="cursor:pointer" onclick="f('charlie','12345')">charlie / 12345</div>
+      <div class="tag" style="cursor:pointer" onclick="f('diana','qwerty')">diana / qwerty</div>
+    </div>
+  </div>
+</div>
+<script>
+  if (localStorage.getItem('cv_token')) window.location.href='/dashboard.html';
+  function f(u,p){document.getElementById('u').value=u;document.getElementById('p').value=p;}
+  document.getElementById('form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const err = document.getElementById('err'); err.style.display='none';
+    const res = await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({username:document.getElementById('u').value,password:document.getElementById('p').value})});
+    const d = await res.json();
+    if (!res.ok){err.textContent=d.error||'Error';err.style.display='block';return;}
+    localStorage.setItem('cv_token', d.token);
+    localStorage.setItem('cv_user', JSON.stringify(d));
+    window.location.href='/dashboard.html';
+  });
+</script>
+</body>
+</html>

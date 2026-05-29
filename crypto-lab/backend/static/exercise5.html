@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="UTF-8"><title>EJ5 — AES-CBC Bit Flip</title><link rel="stylesheet" href="/css/style.css"></head>
+<body>
+<nav class="navbar"><div class="navbar-brand">🔑 Crypto<span>Vault</span></div>
+<div class="navbar-user"><span>👤 <strong data-user-name>…</strong></span><a href="/dashboard.html">← Dashboard</a><a href="#" onclick="logout()">Salir</a></div></nav>
+<div class="container">
+<div class="card">
+  <div class="card-header"><span class="ex-badge">Ejercicio 5 · Difícil</span><h2>🔀 AES-CBC Bit Flip Attack</h2></div>
+  <div class="vuln-banner">
+    <h3>Falla: propiedad matemática de AES-CBC — modificación sin conocer la clave</h3>
+    <p>En AES-CBC la descifración de cada bloque depende del bloque de ciphertext anterior:
+    <code>P[i] = AES_D(C[i]) ⊕ C[i-1]</code>. Voltear un bit en <code>C[i-1]</code> voltea el bit
+    correspondiente en <code>P[i]</code>, sin necesitar la clave. El token usa el formato
+    <code>hex(IV + ciphertext)</code>, y el <code>IV</code> protege el bloque 0 del plaintext.
+    Cambia <code>IV[7]</code> para convertir <code>access=0</code> en <code>access=1</code>.</p>
+  </div>
+
+  <!-- Explicación visual -->
+  <div class="card" style="background:#fafafa">
+    <h3 style="font-size:1rem;margin-bottom:.75rem">📐 Cómo funciona el ataque</h3>
+    <pre style="background:#1b5e20;color:#a8ff78;padding:1rem;border-radius:6px;font-size:.8rem;overflow-x:auto">Plaintext bloque 0: a c c e s s = 0 & u s e r n a m  (bytes 0–15)
+                     0 1 2 3 4 5 6 7 ← byte 7 = '0' (0x30)
+
+Descifrado CBC:  P[0] = AES_D(C[0]) ⊕ IV
+Para voltear P[0][7]:  IV[7] ^= 0x30 ⊕ 0x31 = 0x01
+
+Token = hex(IV + C0 + C1 + C2...)
+IV ocupa los primeros 16 bytes → chars hex 0–31
+IV[7] = chars hex 14–15 del token  ← flipa estos dos chars</pre>
+  </div>
+
+  <!-- Paso 1 -->
+  <div class="card" style="background:#fafafa;margin-top:1rem">
+    <h3 style="font-size:1rem;margin-bottom:.75rem">Paso 1 — Obtener tu token CBC (access=0)</h3>
+    <button class="btn btn-primary btn-sm" onclick="loadCBCToken()">GET /api/cbc/token</button>
+    <div id="r-token" class="result-box mt-2"></div>
+    <div id="token-breakdown" class="mt-2"></div>
+  </div>
+
+  <!-- Paso 2 -->
+  <div class="card" style="background:#fafafa;margin-top:1rem">
+    <h3 style="font-size:1rem;margin-bottom:.75rem">Paso 2 — Calcular y aplicar el bit flip</h3>
+    <div class="form-group"><label>Token original (hex)</label>
+      <input type="text" id="orig-token" placeholder="IV[32chars] + ciphertext[hex]..."
+        style="font-family:monospace;font-size:.82rem"></div>
+    <div class="safe-banner" style="background:#e8f5e9;border-color:#2e7d32;margin-bottom:.75rem">
+      <h3 style="color:#1b5e20">Cálculo del flip</h3>
+      <p style="font-size:.85rem">
+        Byte a voltear: <strong>IV[7]</strong> = token hex chars <strong>[14:16]</strong><br>
+        XOR value: <code>0x30 ⊕ 0x31 = 0x01</code> (para cambiar '0' → '1')<br>
+        Operación: <code>new_token = token con token[14:16] XOR 0x01</code>
+      </p>
+    </div>
+    <div class="flex mb-1">
+      <button class="btn btn-danger" onclick="applyFlip()">⚡ Aplicar bit flip (IV[7] ^= 0x01)</button>
+    </div>
+    <div id="r-flipped" class="result-box"></div>
+  </div>
+
+  <!-- Paso 3 -->
+  <div class="card" style="background:#fafafa;margin-top:1rem">
+    <h3 style="font-size:1rem;margin-bottom:.75rem">Paso 3 — Enviar token modificado al servidor</h3>
+    <div class="form-group"><label>Token modificado (hex)</label>
+      <input type="text" id="mod-token" placeholder="token con bit flip aplicado..."
+        style="font-family:monospace;font-size:.82rem"></div>
+    <button class="btn btn-danger" onclick="sendModToken()">GET /api/cbc/resource?token=…</button>
+    <div id="r-resource" class="result-box mt-2"></div>
+  </div>
+
+  <hr class="separator">
+  <div class="accordion">
+    <button class="accordion-btn" onclick="toggleAccordion(this)">🔧 Instrucciones con Burp Suite <span class="acc-arrow">▼</span></button>
+    <div class="accordion-body">
+      <ol>
+        <li>Intercepta <code>GET /api/cbc/token</code> y copia el valor <code>token</code> (hex de 128 chars).</li>
+        <li>En Burp <strong>Decoder</strong>: pega el token → <strong>Decode as → Hex</strong> → ves los bytes crudos.</li>
+        <li>En la vista de bytes, localiza el byte 7 (el 8° byte, 0-indexed) dentro de los primeros 16 bytes (IV).</li>
+        <li>Modifica ese byte haciendo XOR con <code>0x01</code>: si era <code>A3</code> → <code>A2</code>; si era <code>F0</code> → <code>F1</code>.</li>
+        <li>Re-encodifica: <strong>Encode as → Hex</strong> → copia el token modificado.</li>
+        <li>Envía: <code>GET /api/cbc/resource?token=&lt;token_modificado&gt;</code> en Repeater.</li>
+        <li>Respuesta 200 con vault clasificado = ataque exitoso.</li>
+      </ol>
+      <p class="mt-2"><strong>Si recibes "Error de padding":</strong> modificaste bytes del ciphertext en vez del IV. Los últimos bytes del ciphertext afectan el padding. Asegúrate de modificar solo IV[7] (byte 7 del token).</p>
+    </div>
+  </div>
+  <div class="accordion">
+    <button class="accordion-btn" onclick="toggleAccordion(this)">💡 Pistas detalladas <span class="acc-arrow">▼</span></button>
+    <div class="accordion-body">
+      <ul>
+        <li>Plaintext formato: <code>access=0&username=XXXX&role=user</code></li>
+        <li>El carácter <code>'0'</code> está en la posición 7 del string (<code>access=0</code> tiene 8 chars, índice 7 = <code>'0'</code>).</li>
+        <li>Posición 7 está en el bloque 0 del plaintext (bytes 0–15).</li>
+        <li>El bloque 0 del plaintext depende del IV: <code>P[0][7] = AES_D(C[0])[7] ⊕ IV[7]</code>.</li>
+        <li>Para cambiar P[0][7] de <code>0x30</code> ('0') a <code>0x31</code> ('1'): <code>IV[7] ^= 0x01</code>.</li>
+        <li>IV está en los primeros 16 bytes del token → en hex, IV[7] = caracteres 14 y 15 del token.</li>
+        <li>No afecta el padding (último bloque) ni otros campos → no hay padding error.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="accordion">
+    <button class="accordion-btn" onclick="toggleAccordion(this)">🏁 Objetivos <span class="acc-arrow">▼</span></button>
+    <div class="accordion-body">
+      <ol>
+        <li>Obtener el token CBC (access=0) — 128 hex chars.</li>
+        <li>Voltear el bit correcto en el IV (byte 7 = hex[14:16]) con XOR 0x01.</li>
+        <li>Enviar el token modificado y obtener status 200 con el vault clasificado.</li>
+        <li>Confirmar que el campo <code>access</code> en la respuesta muestra <code>"1"</code>.</li>
+      </ol>
+    </div>
+  </div>
+</div>
+</div>
+<script src="/js/auth.js"></script>
+<script>
+  requireAuth(); loadCurrentUser();
+  let origToken = null;
+
+  async function loadCBCToken() {
+    const {ok, data} = await apiFetch('/api/cbc/token');
+    showResult('r-token', data, !ok);
+    if (ok && data.token) {
+      origToken = data.token;
+      document.getElementById('orig-token').value = origToken;
+      // Mostrar breakdown
+      const iv  = origToken.slice(0, 32);
+      const ct  = origToken.slice(32);
+      document.getElementById('token-breakdown').innerHTML = `
+        <div style="margin-top:.5rem;font-size:.82rem">
+          <p><strong>IV</strong> (chars 0–31): <code>${iv}</code></p>
+          <p><strong>IV[7]</strong> (chars 14–15): <code style="background:#ffebee;padding:.1rem .4rem;border-radius:4px">${iv.slice(14,16)}</code> ← byte a modificar</p>
+          <p><strong>Ciphertext</strong> (chars 32+): <code>${ct.slice(0,32)}…</code></p>
+          <p style="margin-top:.5rem">Cuando apliques el flip: <code>IV[7] = 0x${iv.slice(14,16)} ⊕ 0x01 = 0x${(parseInt(iv.slice(14,16),16)^1).toString(16).padStart(2,'0')}</code></p>
+        </div>`;
+    }
+  }
+
+  function applyFlip() {
+    const tok = document.getElementById('orig-token').value.trim();
+    if (tok.length < 32) { showResult('r-flipped',{error:'Token demasiado corto'},true); return; }
+    const flipped = hexFlipByte(tok, 7, 0x01);
+    document.getElementById('mod-token').value = flipped;
+    showResult('r-flipped', {
+      original_iv7: tok.slice(14,16),
+      flipped_iv7:  flipped.slice(14,16),
+      xor_applied: '0x01',
+      token_modified: flipped,
+      change: `'access=0' → 'access=1' (byte 7: 0x${tok.slice(14,16)} → 0x${flipped.slice(14,16)})`,
+    });
+  }
+
+  async function sendModToken() {
+    const tok = document.getElementById('mod-token').value.trim();
+    if (!tok) { showResult('r-resource',{error:'Primero aplica el bit flip'},true); return; }
+    const {ok, data} = await apiFetch(`/api/cbc/resource?token=${tok}`);
+    showResult('r-resource', data, !ok);
+  }
+</script>
+</body>
+</html>

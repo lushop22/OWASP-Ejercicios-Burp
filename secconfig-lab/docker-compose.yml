@@ -1,0 +1,24 @@
+services:
+  securecorp:
+    build: ./backend
+    container_name: securecorp-secconfig-lab
+    ports:
+      - "${PORT:-5001}:5001"
+    environment:
+      HOST:                 "0.0.0.0"
+      PORT:                 "5001"
+      DOMAIN:               "${DOMAIN:-securecorp.local}"
+      SECRET_KEY:           "${SECRET_KEY:-weak-jwt-secret-lab}"
+      DATABASE:             "/data/securecorp.db"
+      DATABASE_PASSWORD:    "${DATABASE_PASSWORD:-securecorp_db_P@ss2025!}"
+      SMTP_PASSWORD:        "${SMTP_PASSWORD:-smtp_mail_P@ss_XYZ}"
+      AWS_ACCESS_KEY_ID:    "${AWS_ACCESS_KEY_ID:-AKIAIOSFODNN7EXAMPLE}"
+      AWS_SECRET_ACCESS_KEY: "${AWS_SECRET_ACCESS_KEY:-wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY}"
+      INTERNAL_API_TOKEN:   "${INTERNAL_API_TOKEN:-internal-api-token-abc123xyz789}"
+    volumes:
+      - securecorp_data:/data
+    restart: unless-stopped
+
+volumes:
+  securecorp_data:
+    name: securecorp-secconfig-lab-data

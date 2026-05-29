@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — SecureCorp SecConfig Lab</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <div class="navbar-brand">🔐 Secure<span>Corp</span></div>
+  <div class="navbar-user">
+    <span>👤 <strong data-user-name>…</strong> (ID: <strong data-user-id>…</strong>)</span>
+    <span><span class="chip chip-user" data-user-role>…</span></span>
+    <a href="#" onclick="logout()">Cerrar sesión</a>
+  </div>
+</nav>
+<div class="container">
+  <div class="card">
+    <div class="card-header"><h2>🎯 Security Misconfiguration Lab — OWASP A02:2025</h2></div>
+    <div class="vuln-banner">
+      <h3>⚠️ Sobre este laboratorio</h3>
+      <p>Este entorno simula el portal corporativo <strong>SecureCorp</strong>, desplegado con
+      <strong>5 configuraciones inseguras</strong> progresivamente más difíciles.
+      Cada ejercicio representa un error real de configuración observable e intercepable con <strong>Burp Suite</strong>.</p>
+    </div>
+    <div class="safe-banner">
+      <h3>📖 ¿Qué es Security Misconfiguration?</h3>
+      <p>Ocurre cuando un sistema se despliega con configuraciones predeterminadas, incompletas, mal definidas
+      o que exponen información innecesaria. No es una vulnerabilidad de código sino de <em>configuración</em>:
+      endpoints de debug activos, cabeceras de seguridad ausentes, CORS permisivo, métodos HTTP no restringidos,
+      credenciales por defecto sin cambiar, o algoritmos de firma débiles.</p>
+    </div>
+    <div class="flex flex-wrap mt-2">
+      <span class="tag">OWASP A02:2025</span>
+      <span class="tag">Proxy: Burp Suite</span>
+      <span class="tag">Puerto: 5001</span>
+      <span class="tag">Dificultad progresiva</span>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1.25rem">
+
+    <a class="ex-card" href="/exercise1.html">
+      <div class="ex-num">Ejercicio 1</div>
+      <h3>🐛 Debug Mode &amp; Stack Traces</h3>
+      <p>El modo debug está activo en producción. Endpoints olvidados exponen secretos, variables de entorno y el stack completo en errores.</p>
+      <div class="flex">
+        <span class="difficulty diff-easy">Fácil</span>
+        <span class="tag">GET /api/debug</span>
+      </div>
+    </a>
+
+    <a class="ex-card" href="/exercise2.html">
+      <div class="ex-num">Ejercicio 2</div>
+      <h3>📂 Archivos Sensibles Expuestos</h3>
+      <p>robots.txt revela rutas ocultas. Backups de la DB y del .env quedan accesibles en el servidor. Swagger documenta todo sin auth.</p>
+      <div class="flex">
+        <span class="difficulty diff-easy">Fácil-Medio</span>
+        <span class="tag">GET /backup/db_backup.sql</span>
+      </div>
+    </a>
+
+    <a class="ex-card" href="/exercise3.html">
+      <div class="ex-num">Ejercicio 3</div>
+      <h3>🌐 CORS Wildcard + Security Headers</h3>
+      <p>El servidor refleja cualquier Origin con credentials:true. Las cabeceras de seguridad (CSP, HSTS, X-Frame-Options) están ausentes.</p>
+      <div class="flex">
+        <span class="difficulty diff-medium">Medio</span>
+        <span class="tag">Origin: https://attacker.com</span>
+      </div>
+    </a>
+
+    <a class="ex-card" href="/exercise4.html">
+      <div class="ex-num">Ejercicio 4</div>
+      <h3>🔑 HTTP Methods + Default Credentials</h3>
+      <p>El método TRACE refleja cabeceras incluyendo el token de autorización. El panel admin usa las credenciales por defecto admin/admin.</p>
+      <div class="flex">
+        <span class="difficulty diff-medium">Medio-Difícil</span>
+        <span class="tag">TRACE /api/trace</span>
+      </div>
+    </a>
+
+    <a class="ex-card" href="/exercise5.html">
+      <div class="ex-num">Ejercicio 5</div>
+      <h3>🔏 JWT Algorithm Confusion (alg:none)</h3>
+      <p>El servidor acepta el algoritmo declarado en el propio header del JWT. Forja un token con alg:none y role:admin sin conocer el secreto.</p>
+      <div class="flex">
+        <span class="difficulty diff-hard">Difícil</span>
+        <span class="tag">alg: none bypass</span>
+      </div>
+    </a>
+
+  </div>
+
+  <div class="card mt-3">
+    <div class="card-header"><h2>👥 Usuarios del lab</h2></div>
+    <table>
+      <thead><tr><th>ID</th><th>Usuario</th><th>Rol</th></tr></thead>
+      <tbody id="users-body"><tr><td colspan="3" class="text-muted">Cargando…</td></tr></tbody>
+    </table>
+  </div>
+</div>
+<script src="/js/auth.js"></script>
+<script>
+  requireAuth(); loadCurrentUser();
+  fetch('/api/users', { headers: authHeaders() }).then(r=>r.json()).then(users => {
+    document.getElementById('users-body').innerHTML = users.map(u=>`
+      <tr><td><strong>${u.id}</strong></td><td>${u.username}</td>
+      <td><span class="chip chip-${u.role}">${u.role}</span></td></tr>`).join('');
+  });
+</script>
+</body>
+</html>

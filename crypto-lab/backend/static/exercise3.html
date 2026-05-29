@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="UTF-8"><title>EJ3 — AES-ECB</title><link rel="stylesheet" href="/css/style.css"></head>
+<body>
+<nav class="navbar"><div class="navbar-brand">🔑 Crypto<span>Vault</span></div>
+<div class="navbar-user"><span>👤 <strong data-user-name>…</strong></span><a href="/dashboard.html">← Dashboard</a><a href="#" onclick="logout()">Salir</a></div></nav>
+<div class="container">
+<div class="card">
+  <div class="card-header"><span class="ex-badge">Ejercicio 3</span><h2>🧩 AES-ECB — Cut and Paste Attack</h2></div>
+  <div class="vuln-banner">
+    <h3>Falla: modo AES-ECB (sin IV, sin encadenamiento de bloques)</h3>
+    <p>AES-ECB cifra cada bloque de 16 bytes de forma <strong>independiente</strong> con la misma clave.
+    Mismos 16 bytes de entrada → mismos 16 bytes de salida, siempre.
+    Esto permite el ataque <em>cut-and-paste</em>: cifrar bloques individualmente y reordenarlos
+    para crear un mensaje cifrado válido con contenido distinto al original.</p>
+  </div>
+
+  <!-- Demo visual -->
+  <div class="card" style="background:#fafafa">
+    <h3 style="font-size:1rem;margin-bottom:.75rem">1️⃣ Demostración: Bloques idénticos → Mismo ciphertext</h3>
+    <div class="form-group">
+      <label>Texto a cifrar con AES-ECB (prueba con repeticiones)</label>
+      <input type="text" id="demo-data" value="AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA">
+    </div>
+    <button class="btn btn-primary btn-sm" onclick="demoECB()">Cifrar y ver bloques</button>
+    <div id="r-demo" class="result-box mt-2"></div>
+    <div id="blocks-view" class="mt-2"></div>
+  </div>
+
+  <!-- Ataque cut-and-paste -->
+  <div class="card" style="background:#fafafa;margin-top:1rem">
+    <h3 style="font-size:1rem;margin-bottom:.75rem">2️⃣ Tu ticket actual (access_level=0)</h3>
+    <button class="btn btn-primary btn-sm" onclick="getTicket()">GET /api/ecb/ticket</button>
+    <div id="r-ticket" class="result-box mt-2"></div>
+    <div id="ticket-blocks" class="mt-2"></div>
+  </div>
+
+  <div class="card" style="background:#fafafa;margin-top:1rem">
+    <h3 style="font-size:1rem;margin-bottom:.75rem">3️⃣ Oracle ECB: cifrar cualquier bloque de 16 bytes</h3>
+    <p class="text-muted mb-1" style="font-size:.85rem">Cifra exactamente <strong>16 bytes</strong> con la misma clave ECB del sistema de tickets.</p>
+    <div class="form-group">
+      <label>Texto (exactamente 16 chars/bytes)</label>
+      <input type="text" id="oracle-data" value="access_level=1  " maxlength="16">
+      <p id="oracle-len" style="font-size:.75rem;color:var(--muted);margin-top:.2rem">16/16 bytes</p>
+    </div>
+    <button class="btn btn-danger" onclick="useOracle()">POST /api/ecb/oracle</button>
+    <div id="r-oracle" class="result-box mt-2"></div>
+  </div>
+
+  <div class="card" style="background:#fafafa;margin-top:1rem">
+    <h3 style="font-size:1rem;margin-bottom:.75rem">4️⃣ Forjar ticket: bloque_oracle + bloque_1_de_tu_ticket</h3>
+    <p class="text-muted mb-1" style="font-size:.85rem">
+      Concatena el bloque cifrado del oracle (32 hex chars = 16 bytes) con el bloque 1 de tu ticket (hex chars 32–63).<br>
+      Resultado: ticket con <code>access_level=1</code> y tu username.
+    </p>
+    <div class="form-group"><label>Bloque 0 forjado (oracle result, 32 hex chars)</label><input type="text" id="forged-blk0" placeholder="resultado del oracle"></div>
+    <div class="form-group"><label>Bloque 1 original de tu ticket (hex chars 32–63)</label><input type="text" id="forged-blk1" placeholder="tu ticket[32:64]"></div>
+    <div class="flex mb-1">
+      <button class="btn btn-danger" onclick="autoFill()">🔁 Auto-rellenar desde resultados</button>
+      <button class="btn btn-danger" onclick="useForgedTicket()">Usar ticket forjado → Vault</button>
+    </div>
+    <div id="r-vault" class="result-box mt-2"></div>
+  </div>
+
+  <hr class="separator">
+  <div class="accordion">
+    <button class="accordion-btn" onclick="toggleAccordion(this)">🔧 Instrucciones con Burp Suite <span class="acc-arrow">▼</span></button>
+    <div class="accordion-body">
+      <ol>
+        <li>Obtén tu ticket en Burp: <code>GET /api/ecb/ticket</code> — copia el valor <code>ticket</code> (64 hex chars).</li>
+        <li>Nota la estructura: chars 0–31 = Bloque 0 cifrado (<code>access_level=0  </code>), chars 32–63 = Bloque 1 (<code>username=alice  </code>).</li>
+        <li>Usa el oracle: <code>POST /api/ecb/oracle</code> con body <code>{"data":"access_level=1  "}</code> (16 bytes exactos, 2 espacios al final).</li>
+        <li>El oracle retorna el cifrado de <code>access_level=1  </code> — este es tu nuevo Bloque 0.</li>
+        <li>Construye el ticket forjado: <code>oracle_result_hex + ticket_original[32:64]</code>.</li>
+        <li>Envía: <code>GET /api/ecb/vault?ticket=&lt;forged_ticket&gt;</code> — deberías obtener acceso al vault.</li>
+      </ol>
+    </div>
+  </div>
+  <div class="accordion">
+    <button class="accordion-btn" onclick="toggleAccordion(this)">💡 Pistas <span class="acc-arrow">▼</span></button>
+    <div class="accordion-body">
+      <ul>
+        <li>El Bloque 0 del ticket cifra <code>"access_level=0  "</code> (14 chars + 2 espacios = 16 bytes).</li>
+        <li>El oracle cifra exactamente lo que le pases → pásale <code>"access_level=1  "</code> para obtener el bloque correcto.</li>
+        <li>Como ECB es sin encadenamiento, los bloques son intercambiables entre sí.</li>
+        <li>El servidor descifra cada bloque por separado → no detecta la sustitución.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="accordion">
+    <button class="accordion-btn" onclick="toggleAccordion(this)">🏁 Objetivos <span class="acc-arrow">▼</span></button>
+    <div class="accordion-body">
+      <ol>
+        <li>Demostrar que 64 bytes iguales producen 4 bloques ECB idénticos.</li>
+        <li>Usar el oracle para cifrar <code>access_level=1  </code>.</li>
+        <li>Forjar un ticket combinando bloques y acceder al vault con <code>access_level=1</code>.</li>
+      </ol>
+    </div>
+  </div>
+</div>
+</div>
+<script src="/js/auth.js"></script>
+<script>
+  requireAuth(); loadCurrentUser();
+
+  let oracleResult = null;
+  let ticketBlk1   = null;
+
+  document.getElementById('oracle-data').addEventListener('input', e => {
+    document.getElementById('oracle-len').textContent = `${e.target.value.length}/16 bytes`;
+  });
+
+  async function demoECB() {
+    const {ok, data} = await apiFetch('/api/ecb/demo', {
+      method:'POST', body: JSON.stringify({data: document.getElementById('demo-data').value})
+    });
+    showResult('r-demo', data, !ok);
+    if (ok && data.input_blocks) {
+      const same = data.identical_blocks;
+      document.getElementById('blocks-view').innerHTML = `
+        <div class="${same?'vuln-banner':'safe-banner'}" style="margin-top:.5rem">
+          <h3>${same ? '🚨 Bloques idénticos detectados — ECB confirmado' : 'Sin bloques idénticos en este input'}</h3>
+          ${data.output_blocks.map((b,i)=>`<p>Bloque ${i}: <code>${b}</code> ${data.input_blocks[i]===data.input_blocks[0]&&i>0?'⬅ IGUAL':''}${data.output_blocks[i]===data.output_blocks[0]&&i>0?' 🔴 MISMO CIPHERTEXT':''}</p>`).join('')}
+        </div>`;
+    }
+  }
+
+  async function getTicket() {
+    const {ok, data} = await apiFetch('/api/ecb/ticket');
+    showResult('r-ticket', data, !ok);
+    if (ok && data.ticket) {
+      ticketBlk1 = data.ticket.slice(32, 64);
+      document.getElementById('blocks-view');
+      document.getElementById('ticket-blocks').innerHTML = `
+        <div style="margin-top:.5rem">
+          <p style="font-size:.85rem"><strong>Bloque 0</strong> (hex chars 0–31): <code>${data.ticket.slice(0,32)}</code></p>
+          <p style="font-size:.85rem;margin-top:.3rem"><strong>Bloque 1</strong> (hex chars 32–63): <code>${ticketBlk1}</code> ← guarda esto</p>
+        </div>`;
+      document.getElementById('forged-blk1').value = ticketBlk1;
+    }
+  }
+
+  async function useOracle() {
+    const txt = document.getElementById('oracle-data').value;
+    if (txt.length !== 16) { showResult('r-oracle',{error:`Necesitas 16 bytes exactos (tienes ${txt.length})`},true); return; }
+    const {ok, data} = await apiFetch('/api/ecb/oracle', {
+      method:'POST', body: JSON.stringify({data: txt})
+    });
+    showResult('r-oracle', data, !ok);
+    if (ok && data.ciphertext_hex) {
+      oracleResult = data.ciphertext_hex;
+      document.getElementById('forged-blk0').value = oracleResult;
+    }
+  }
+
+  function autoFill() {
+    if (oracleResult) document.getElementById('forged-blk0').value = oracleResult;
+    if (ticketBlk1)   document.getElementById('forged-blk1').value = ticketBlk1;
+  }
+
+  async function useForgedTicket() {
+    const blk0 = document.getElementById('forged-blk0').value.trim();
+    const blk1 = document.getElementById('forged-blk1').value.trim();
+    if (blk0.length !== 32 || blk1.length !== 32) {
+      showResult('r-vault',{error:'Cada bloque debe tener 32 hex chars (16 bytes)'},true); return;
+    }
+    const forged = blk0 + blk1;
+    const {ok, data} = await apiFetch(`/api/ecb/vault?ticket=${forged}`);
+    showResult('r-vault', data, !ok);
+  }
+</script>
+</body>
+</html>

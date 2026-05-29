@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ejercicio 4 — HTTP Methods &amp; Default Credentials</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <div class="navbar-brand">🔐 Secure<span>Corp</span></div>
+  <div class="navbar-user">
+    <span>👤 <strong data-user-name>…</strong></span>
+    <a href="/dashboard.html">← Dashboard</a><a href="#" onclick="logout()">Salir</a>
+  </div>
+</nav>
+<div class="container">
+  <div class="card">
+    <div class="card-header">
+      <span class="ex-badge">Ejercicio 4</span>
+      <h2>🔑 HTTP Methods Peligrosos + Credenciales por Defecto</h2>
+    </div>
+    <div class="vuln-banner">
+      <h3>Misconfiguration: TRACE habilitado + panel admin con admin/admin</h3>
+      <p><strong>Parte A:</strong> El método HTTP <code>TRACE</code> está habilitado. Al enviarlo con cabeceras de autenticación,
+      el servidor las refleja íntegras — útil para robar tokens en ataques XST (Cross-Site Tracing).<br>
+      <strong>Parte B:</strong> El panel de administración nunca cambió las credenciales por defecto (<code>admin</code> / <code>admin</code>)
+      del despliegue inicial.</p>
+    </div>
+
+    <div class="grid-2">
+      <!-- TRACE -->
+      <div>
+        <h3 style="font-size:1rem;margin-bottom:.75rem">🔴 A) Método TRACE habilitado</h3>
+        <p class="text-muted mb-1" style="font-size:.85rem">Envía una petición TRACE con tu token de autorización. El servidor la refleja completa.</p>
+        <div class="flex mb-1">
+          <button class="btn btn-danger" onclick="sendTrace()">TRACE /api/trace</button>
+          <button class="btn btn-outline btn-sm" onclick="checkMethods()">Verificar métodos activos</button>
+        </div>
+        <div id="result-trace" class="result-box"></div>
+      </div>
+      <!-- Default creds -->
+      <div>
+        <h3 style="font-size:1rem;margin-bottom:.75rem">🔴 B) Panel Admin con credenciales por defecto</h3>
+        <div class="form-group">
+          <label>Usuario</label>
+          <input type="text" id="adm-user" value="admin">
+        </div>
+        <div class="form-group">
+          <label>Contraseña</label>
+          <input type="text" id="adm-pass" value="admin" placeholder="Prueba: admin / admin">
+        </div>
+        <div class="flex mb-1">
+          <button class="btn btn-danger" onclick="adminLogin()">POST /api/admin/login</button>
+        </div>
+        <div id="result-admin-login" class="result-box"></div>
+      </div>
+    </div>
+
+    <!-- Acceso con token de admin -->
+    <hr class="separator">
+    <h3 style="font-size:1rem;margin-bottom:.75rem">🔴 C) Acceder al panel con token obtenido</h3>
+    <p class="text-muted mb-1" style="font-size:.85rem">Una vez obtenido el token admin, úsalo para acceder a los endpoints protegidos.</p>
+    <div class="flex mb-1">
+      <button class="btn btn-danger" onclick="useAdminToken('users')">GET /api/admin/users</button>
+      <button class="btn btn-outline btn-sm" onclick="useAdminToken('logs')">GET /api/admin/logs</button>
+      <span class="tag" id="admin-token-preview">Token admin: (primero loguéate arriba)</span>
+    </div>
+    <div id="result-admin-access" class="result-box"></div>
+
+    <hr class="separator">
+    <div class="accordion">
+      <button class="accordion-btn" onclick="toggleAccordion(this)">🔧 Instrucciones con Burp Suite — TRACE <span class="acc-arrow">▼</span></button>
+      <div class="accordion-body">
+        <ol>
+          <li>Intercepta cualquier petición GET normal a <code>/api/trace</code>.</li>
+          <li>En Burp Repeater, cambia el método: haz clic en el desplegable del método → selecciona o escribe <strong>TRACE</strong>.</li>
+          <li>Asegúrate de incluir la cabecera: <code>Authorization: Bearer &lt;tu_token&gt;</code></li>
+          <li>Envía la petición — la respuesta contendrá el reflejo completo del request, incluyendo tu token.</li>
+          <li>Esto demuestra Cross-Site Tracing (XST): si combinado con XSS, un atacante puede robar tokens via TRACE.</li>
+        </ol>
+        <p class="mt-1"><strong>En Burp Scanner:</strong> activa "Detect all HTTP methods" para un reporte automático.</p>
+      </div>
+    </div>
+    <div class="accordion">
+      <button class="accordion-btn" onclick="toggleAccordion(this)">🔧 Instrucciones con Burp Suite — Default Creds <span class="acc-arrow">▼</span></button>
+      <div class="accordion-body">
+        <ol>
+          <li>Intercepta el POST al login de admin.</li>
+          <li>Envía al <strong>Intruder</strong> con los campos usuario y contraseña como posiciones.</li>
+          <li>Usa payload tipo "Custom iterator" o simplemente prueba manualmente:</li>
+          <li>Username: <code>admin</code> → Password: <code>admin</code> → Status 200 ✅</li>
+          <li>Burp Suite Pro incluye un módulo de <strong>Credential Stuffing</strong> con listas de creds por defecto.</li>
+        </ol>
+        <p class="mt-1">Lista recomendada: SecLists/Passwords/Default-Credentials/default-passwords.csv</p>
+      </div>
+    </div>
+    <div class="accordion">
+      <button class="accordion-btn" onclick="toggleAccordion(this)">💡 Pistas <span class="acc-arrow">▼</span></button>
+      <div class="accordion-body">
+        <ul>
+          <li>La respuesta TRACE tiene <code>Content-Type: message/http</code> — es el request completo reflejado.</li>
+          <li>El token <code>Authorization: Bearer ...</code> aparece literalmente en el body de la respuesta TRACE.</li>
+          <li>Las credenciales del panel admin son distintas a las del login principal: prueba <code>admin</code> / <code>admin</code>.</li>
+          <li>Con el token admin obtenido, accede a <code>/api/admin/users</code> para ver todos los usuarios <strong>con contraseñas en texto plano</strong>.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="accordion">
+      <button class="accordion-btn" onclick="toggleAccordion(this)">🏁 Objetivos <span class="acc-arrow">▼</span></button>
+      <div class="accordion-body">
+        <ol>
+          <li>Enviar una petición <strong>TRACE</strong> con tu token y confirmar que el servidor refleja el <code>Authorization</code> header.</li>
+          <li>Autenticarse en el panel admin con las credenciales por defecto <code>admin</code> / <code>admin</code>.</li>
+          <li>Usar el token obtenido para acceder a <code>/api/admin/users</code> y extraer las contraseñas en texto plano de todos los usuarios.</li>
+          <li>Acceder a <code>/api/admin/logs</code> y encontrar el evento de despliegue del usuario devops.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="/js/auth.js"></script>
+<script>
+  requireAuth(); loadCurrentUser();
+  let adminToken = null;
+
+  async function sendTrace() {
+    const res  = await fetch('/api/trace', { method: 'TRACE', headers: authHeaders() });
+    const text = await res.text();
+    showResult('result-trace', text || JSON.stringify(await res.json()));
+  }
+
+  async function checkMethods() {
+    const { data } = await apiFetch('/api/http/methods');
+    showResult('result-trace', data);
+  }
+
+  async function adminLogin() {
+    const res  = await fetch('/api/admin/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: document.getElementById('adm-user').value,
+                             password: document.getElementById('adm-pass').value })
+    });
+    const data = await res.json();
+    showResult('result-admin-login', data, !res.ok);
+    if (res.ok && data.token) {
+      adminToken = data.token;
+      document.getElementById('admin-token-preview').textContent = `Token admin: ${data.token.slice(0,30)}…`;
+    }
+  }
+
+  async function useAdminToken(endpoint) {
+    if (!adminToken) { showResult('result-admin-access', { error: 'Primero obtén el token haciendo login con admin/admin' }, true); return; }
+    const url = endpoint === 'users' ? '/api/admin/users' : '/api/admin/logs';
+    const res = await fetch(url, { headers: { 'Authorization': `Bearer ${adminToken}`, 'Content-Type': 'application/json' } });
+    const data = await res.json();
+    showResult('result-admin-access', data, !res.ok);
+  }
+</script>
+</body>
+</html>

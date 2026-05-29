@@ -1,0 +1,41 @@
+# SecureCorp Application Config Backup — v2.4.1
+# Created: 2025-02-28
+# Author: devops@securecorp.local
+
+[database]
+host     = 10.0.0.5
+port     = 5432
+name     = securecorp_prod
+user     = sa_prod
+password = Pr0d_DB_S3cr3t!
+
+[redis]
+host     = 10.0.0.8
+port     = 6379
+password = R3d!s_P@ss
+db       = 0
+
+[jwt]
+secret   = weak-jwt-secret-lab
+algorithm = HS256
+expiry_hours = 8
+
+[aws]
+access_key_id     = AKIAIOSFODNN7EXAMPLE
+secret_access_key = wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY
+region            = us-east-1
+s3_bucket         = securecorp-prod-files
+
+[smtp]
+host     = smtp.securecorp.local
+port     = 587
+user     = noreply@securecorp.local
+password = smtp_mail_P@ss_XYZ
+
+[admin]
+default_user     = admin
+default_password = admin
+panel_url        = /api/admin/panel
+
+[internal]
+api_token = internal-api-token-abc123xyz789

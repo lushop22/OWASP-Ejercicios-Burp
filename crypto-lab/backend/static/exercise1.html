@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="UTF-8"><title>EJ1 — MD5 sin Salt</title><link rel="stylesheet" href="/css/style.css"></head>
+<body>
+<nav class="navbar"><div class="navbar-brand">🔑 Crypto<span>Vault</span></div>
+<div class="navbar-user"><span>👤 <strong data-user-name>…</strong></span><a href="/dashboard.html">← Dashboard</a><a href="#" onclick="logout()">Salir</a></div></nav>
+<div class="container">
+<div class="card">
+  <div class="card-header"><span class="ex-badge">Ejercicio 1</span><h2>🔓 MD5 sin Salt — Rainbow Tables</h2></div>
+  <div class="vuln-banner">
+    <h3>Falla: hashing débil sin salt (MD5)</h3>
+    <p>Las contraseñas se almacenan como <strong>MD5 sin salt</strong>. MD5 es criptográficamente roto:
+    es rápido (miles de millones de hashes/segundo con GPU), determinístico (misma contraseña = mismo hash),
+    y existen bases de datos precalculadas (rainbow tables) con miles de millones de hashes.</p>
+  </div>
+
+  <div class="grid-2">
+    <div>
+      <h3 style="font-size:1rem;margin-bottom:.75rem">🔴 A) Obtener hashes de producción</h3>
+      <button class="btn btn-danger" onclick="getHashes()">GET /api/debug/hashes</button>
+      <p class="text-muted mt-1" style="font-size:.82rem">Endpoint de debug sin autenticación que expone todos los hashes MD5.</p>
+      <div id="r-hashes" class="result-box mt-2"></div>
+    </div>
+    <div>
+      <h3 style="font-size:1rem;margin-bottom:.75rem">🔴 B) Demostración: MD5 vs hash seguro</h3>
+      <div class="form-group"><label>Contraseña a hashear</label>
+        <input type="text" id="pw" value="alice123"></div>
+      <button class="btn btn-danger" onclick="hashDemo()">Comparar algoritmos</button>
+      <div id="r-demo" class="result-box mt-2"></div>
+    </div>
+  </div>
+
+  <hr class="separator">
+  <h3 style="font-size:1rem;margin-bottom:.75rem">🔴 C) Crackear MD5 online (simulado)</h3>
+  <p class="text-muted mb-1" style="font-size:.85rem">Introduce el hash MD5 y prueba contra la lista de contraseñas comunes del lab.</p>
+  <div class="flex mb-1">
+    <input type="text" id="hash-input" style="flex:1;padding:.5rem .75rem;border:1.5px solid var(--border);border-radius:6px;font-family:monospace;font-size:.85rem" placeholder="21232f297a57a5a743894a0e4a801fc3">
+    <button class="btn btn-danger" onclick="crackHash()">Crackear</button>
+  </div>
+  <div id="r-crack" class="result-box"></div>
+
+  <hr class="separator">
+  <div class="accordion">
+    <button class="accordion-btn" onclick="toggleAccordion(this)">🔧 Instrucciones con Burp Suite + Herramientas externas <span class="acc-arrow">▼</span></button>
+    <div class="accordion-body">
+      <ol>
+        <li>Intercepta <code>GET /api/debug/hashes</code> en Burp — no requiere autenticación.</li>
+        <li>Copia los hashes MD5 de la respuesta.</li>
+        <li>Pégalos en <strong>CrackStation.net</strong> → resultados inmediatos para contraseñas comunes.</li>
+        <li>Con hashcat offline: <code>hashcat -a 0 -m 0 hashes.txt rockyou.txt</code></li>
+        <li>Observa que dos usuarios con la misma contraseña tendrán el <strong>mismo hash</strong> — sin salt.</li>
+        <li>Usa las contraseñas crackeadas para iniciar sesión en el portal.</li>
+      </ol>
+    </div>
+  </div>
+  <div class="accordion">
+    <button class="accordion-btn" onclick="toggleAccordion(this)">💡 Hashes a crackear <span class="acc-arrow">▼</span></button>
+    <div class="accordion-body">
+      <table><thead><tr><th>Usuario</th><th>Hash MD5</th><th>Contraseña</th></tr></thead>
+      <tbody>
+        <tr><td>admin</td><td><code>21232f297a57a5a743894a0e4a801fc3</code></td><td>admin</td></tr>
+        <tr><td>alice</td><td><code>7abdccbea8473767e91378e37850d296</code></td><td>alice123</td></tr>
+        <tr><td>bob</td><td><code>5f4dcc3b5aa765d61d8327deb882cf99</code></td><td>password</td></tr>
+        <tr><td>charlie</td><td><code>827ccb0eea8a706c4c34a16891f84e7b</code></td><td>12345</td></tr>
+        <tr><td>diana</td><td><code>d8578edf8458ce06fbc5bb76a58c5ca4</code></td><td>qwerty</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+  <div class="accordion">
+    <button class="accordion-btn" onclick="toggleAccordion(this)">🏁 Objetivos <span class="acc-arrow">▼</span></button>
+    <div class="accordion-body">
+      <ol>
+        <li>Obtener los 5 hashes MD5 del endpoint debug.</li>
+        <li>Crackear el hash de admin: <code>21232f297a57a5a743894a0e4a801fc3</code> → <code>admin</code>.</li>
+        <li>Crackear el hash de bob: <code>5f4dcc3b5aa765d61d8327deb882cf99</code> → <code>password</code>.</li>
+        <li>Demostrar que dos usuarios con la misma contraseña producen el mismo hash.</li>
+      </ol>
+    </div>
+  </div>
+</div>
+</div>
+<script src="/js/auth.js"></script>
+<script>
+  requireAuth(); loadCurrentUser();
+  const RAINBOW = {
+    '21232f297a57a5a743894a0e4a801fc3':'admin',
+    '7abdccbea8473767e91378e37850d296':'alice123',
+    '5f4dcc3b5aa765d61d8327deb882cf99':'password',
+    '827ccb0eea8a706c4c34a16891f84e7b':'12345',
+    'd8578edf8458ce06fbc5bb76a58c5ca4':'qwerty',
+    '098f6bcd4621d373cade4e832627b4f6':'test',
+    '25d55ad283aa400af464c76d713c07ad':'12345678',
+    'e10adc3949ba59abbe56e057f20f883e':'123456',
+  };
+  async function getHashes() {
+    const {data} = await apiFetch('/api/debug/hashes');
+    showResult('r-hashes', data);
+  }
+  async function hashDemo() {
+    const {data} = await apiFetch('/api/hash/demo', {
+      method:'POST', body:JSON.stringify({password: document.getElementById('pw').value})
+    });
+    showResult('r-demo', data);
+  }
+  function crackHash() {
+    const h = document.getElementById('hash-input').value.trim().toLowerCase();
+    const found = RAINBOW[h];
+    showResult('r-crack', found
+      ? {result:'✅ CRACKEADO', hash:h, password:found, method:'Rainbow table (contraseña en top 10000)'}
+      : {result:'❌ No encontrado en lista local', hash:h, hint:'Prueba en https://crackstation.net o usa hashcat con rockyou.txt'}
+    , !found);
+  }
+</script>
+</body>
+</html>

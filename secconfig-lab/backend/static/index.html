@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SecureCorp — SecConfig Lab</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="login-wrap">
+  <div class="login-card">
+    <div class="login-logo">
+      <h1>🔐 SecureCorp</h1>
+      <p>Security Misconfiguration Lab — OWASP A02:2025</p>
+      <p class="text-danger" style="margin-top:.5rem;font-size:.75rem;font-weight:700;">
+        ⚠️ ENTORNO DE LABORATORIO — INTENCIONALMENTE VULNERABLE
+      </p>
+    </div>
+    <div id="error-msg" style="display:none;background:#ffebee;color:#c62828;padding:.75rem 1rem;border-radius:6px;font-size:.875rem;margin-bottom:1rem;"></div>
+    <form id="login-form">
+      <div class="form-group">
+        <label>Usuario</label>
+        <input type="text" id="username" placeholder="alice" autocomplete="off" required>
+      </div>
+      <div class="form-group">
+        <label>Contraseña</label>
+        <input type="password" id="password" placeholder="••••••••" required>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%">Iniciar sesión</button>
+    </form>
+    <hr class="separator">
+    <p style="font-size:.8rem;color:var(--muted);margin-bottom:.6rem;font-weight:600;">Usuarios regulares del lab:</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.4rem;font-size:.78rem;">
+      <div class="tag" style="cursor:pointer" onclick="fill('alice','alice123')">alice / alice123</div>
+      <div class="tag" style="cursor:pointer" onclick="fill('bob','bob123')">bob / bob123</div>
+      <div class="tag" style="cursor:pointer" onclick="fill('charlie','charlie123')">charlie / charlie123</div>
+    </div>
+  </div>
+</div>
+<script>
+  if (localStorage.getItem('sc_token')) window.location.href = '/dashboard.html';
+  function fill(u,p){ document.getElementById('username').value=u; document.getElementById('password').value=p; }
+  document.getElementById('login-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const err = document.getElementById('error-msg');
+    err.style.display = 'none';
+    const res  = await fetch('/api/auth/login', { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ username: document.getElementById('username').value, password: document.getElementById('password').value }) });
+    const data = await res.json();
+    if (!res.ok) { err.textContent = data.error || 'Error'; err.style.display='block'; return; }
+    localStorage.setItem('sc_token', data.token);
+    localStorage.setItem('sc_user', JSON.stringify(data));
+    window.location.href = '/dashboard.html';
+  });
+</script>
+</body>
+</html>

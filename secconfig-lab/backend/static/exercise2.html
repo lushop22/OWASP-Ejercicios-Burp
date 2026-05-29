@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ejercicio 2 — Archivos Sensibles</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <div class="navbar-brand">🔐 Secure<span>Corp</span></div>
+  <div class="navbar-user">
+    <span>👤 <strong data-user-name>…</strong></span>
+    <a href="/dashboard.html">← Dashboard</a><a href="#" onclick="logout()">Salir</a>
+  </div>
+</nav>
+<div class="container">
+  <div class="card">
+    <div class="card-header">
+      <span class="ex-badge">Ejercicio 2</span>
+      <h2>📂 Archivos Sensibles Expuestos</h2>
+    </div>
+    <div class="vuln-banner">
+      <h3>Misconfiguration: Ficheros de backup y configuración accesibles públicamente</h3>
+      <p>El servidor expone archivos que nunca deberían estar en el web root:
+      <code>robots.txt</code> que actúa como mapa de rutas internas,
+      un dump SQL de la base de datos, un backup del <code>.env</code> con todos los secretos,
+      y la documentación Swagger sin autenticación.</p>
+    </div>
+    <div class="grid-2">
+      <!-- Columna A -->
+      <div>
+        <h3 style="font-size:1rem;margin-bottom:.75rem">🔴 Reconocimiento inicial</h3>
+        <div style="display:flex;flex-direction:column;gap:.6rem">
+          <div>
+            <button class="btn btn-danger btn-sm" onclick="fetch('/robots.txt').then(r=>r.text()).then(t=>showResult('result-a',t))">
+              GET /robots.txt
+            </button>
+            <span class="text-muted" style="font-size:.8rem;margin-left:.5rem">— revela rutas ocultas</span>
+          </div>
+          <div>
+            <button class="btn btn-danger btn-sm" onclick="getSwagger()">
+              GET /api/v1/docs
+            </button>
+            <span class="text-muted" style="font-size:.8rem;margin-left:.5rem">— Swagger sin auth</span>
+          </div>
+        </div>
+        <div id="result-a" class="result-box mt-2"></div>
+      </div>
+      <!-- Columna B -->
+      <div>
+        <h3 style="font-size:1rem;margin-bottom:.75rem">🔴 Descargar archivos expuestos</h3>
+        <div style="display:flex;flex-direction:column;gap:.6rem">
+          <div>
+            <button class="btn btn-danger btn-sm" onclick="getFile('/backup/db_backup.sql')">
+              GET /backup/db_backup.sql
+            </button>
+            <span class="text-muted" style="font-size:.8rem;margin-left:.5rem">— dump de la DB</span>
+          </div>
+          <div>
+            <button class="btn btn-danger btn-sm" onclick="getFile('/backup/app_config.bak')">
+              GET /backup/app_config.bak
+            </button>
+            <span class="text-muted" style="font-size:.8rem;margin-left:.5rem">— config de la app</span>
+          </div>
+          <div>
+            <button class="btn btn-danger btn-sm" onclick="getFile('/.env.backup')">
+              GET /.env.backup
+            </button>
+            <span class="text-muted" style="font-size:.8rem;margin-left:.5rem">— backup del .env</span>
+          </div>
+        </div>
+        <div id="result-b" class="result-box mt-2"></div>
+      </div>
+    </div>
+
+    <!-- Brute force de paths -->
+    <hr class="separator">
+    <h3 style="font-size:1rem;margin-bottom:.75rem">🔴 Enumeración de rutas (Content Discovery)</h3>
+    <p class="text-muted mb-1" style="font-size:.85rem">Simula un ataque de fuerza bruta de rutas como hace Burp Suite Intruder / ffuf.</p>
+    <div class="flex mb-1">
+      <button class="btn btn-outline btn-sm" onclick="bruteForce()">🔁 Enumerar rutas conocidas</button>
+    </div>
+    <div id="result-brute" class="result-box"></div>
+
+    <hr class="separator">
+    <div class="accordion">
+      <button class="accordion-btn" onclick="toggleAccordion(this)">🔧 Instrucciones con Burp Suite <span class="acc-arrow">▼</span></button>
+      <div class="accordion-body">
+        <ol>
+          <li>Navega a <code>http://securecorp.local:5001/robots.txt</code> con Burp activo.</li>
+          <li>Lee el contenido — lista las rutas que "no deberían" indexarse.</li>
+          <li>Para cada ruta del robots.txt, envía una petición GET en Burp <strong>Repeater</strong>.</li>
+          <li>Para automatizar: usa <strong>Intruder</strong> con la lista de rutas del robots.txt como payload.</li>
+          <li>Para <code>/.env.backup</code>: en Burp asegúrate de que el path incluya el punto: <code>GET /.env.backup HTTP/1.1</code>.</li>
+          <li>Alternativamente: usa <strong>Burp Scanner</strong> → Content Discovery para detectar automáticamente archivos expuestos.</li>
+        </ol>
+        <p class="mt-2"><strong>Intruder wordlist recomendada:</strong> SecLists/Discovery/Web-Content/common.txt</p>
+      </div>
+    </div>
+    <div class="accordion">
+      <button class="accordion-btn" onclick="toggleAccordion(this)">💡 Pistas <span class="acc-arrow">▼</span></button>
+      <div class="accordion-body">
+        <ul>
+          <li>robots.txt es el punto de partida — siempre revisarlo en un pentest.</li>
+          <li><code>/backup/db_backup.sql</code> contiene contraseñas en texto plano y tokens de API.</li>
+          <li><code>/.env.backup</code> expone credenciales de AWS, SMTP, Redis y Stripe.</li>
+          <li><code>/api/v1/docs</code> documenta endpoints privados incluyendo <code>/api/admin/panel</code> y su bypass con alg:none.</li>
+          <li>La nota interna en robots.txt confirma que el equipo sabe del problema pero no lo corrigió.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="accordion">
+      <button class="accordion-btn" onclick="toggleAccordion(this)">🏁 Objetivos <span class="acc-arrow">▼</span></button>
+      <div class="accordion-body">
+        <ol>
+          <li>Leer <code>robots.txt</code> e identificar las 7 rutas ocultas que lista.</li>
+          <li>Descargar <code>/backup/db_backup.sql</code> y extraer la contraseña del usuario <strong>devops</strong>.</li>
+          <li>Descargar <code>/.env.backup</code> y obtener la <code>AWS_SECRET_ACCESS_KEY</code> y la contraseña de Redis.</li>
+          <li>Consultar <code>/api/v1/docs</code> y listar todos los endpoints del sistema.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="/js/auth.js"></script>
+<script>
+  requireAuth(); loadCurrentUser();
+
+  async function getFile(path) {
+    const res  = await fetch(path);
+    const text = await res.text();
+    showResult('result-b', text, !res.ok);
+  }
+  async function getSwagger() {
+    const res  = await fetch('/api/v1/docs');
+    const data = await res.json();
+    showResult('result-a', data);
+  }
+
+  const PATHS = [
+    '/robots.txt', '/.env.backup', '/.env', '/backup/db_backup.sql',
+    '/backup/app_config.bak', '/api/debug', '/api/_health',
+    '/api/v1/docs', '/admin', '/api/admin/panel', '/config', '/api/internal'
+  ];
+
+  async function bruteForce() {
+    const box = document.getElementById('result-brute');
+    box.className = 'result-box visible';
+    box.textContent = 'Enumerando rutas...\n\n';
+    for (const path of PATHS) {
+      const res = await fetch(path);
+      const mark = res.ok ? '✅ 200' : `❌ ${res.status}`;
+      box.textContent += `${mark}  ${path}\n`;
+      await new Promise(r => setTimeout(r, 80));
+    }
+    box.textContent += '\nRutas con 200: accesibles sin restricción.';
+  }
+</script>
+</body>
+</html>

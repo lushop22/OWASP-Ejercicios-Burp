@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>Dashboard — CryptoVault Lab</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <div class="navbar-brand">🔑 Crypto<span>Vault</span></div>
+  <div class="navbar-user">
+    <span>👤 <strong data-user-name>…</strong> (ID: <strong data-user-id>…</strong>)</span>
+    <a href="#" onclick="logout()">Salir</a>
+  </div>
+</nav>
+<div class="container">
+  <div class="card">
+    <div class="card-header"><h2>🎯 Cryptographic Failures Lab — OWASP A04:2025</h2></div>
+    <div class="vuln-banner">
+      <h3>⚠️ Sobre este laboratorio</h3>
+      <p>CryptoVault expone <strong>5 fallas criptográficas</strong> reales con dificultad creciente.
+      Cada ejercicio implica un mecanismo criptográfico roto que puede atacarse con <strong>Burp Suite</strong>
+      y herramientas complementarias (hashcat, CrackStation, jwt_tool).</p>
+    </div>
+    <div class="safe-banner">
+      <h3>📖 ¿Qué son Cryptographic Failures?</h3>
+      <p>Son fallas en el uso de criptografía que exponen datos sensibles.
+      Incluyen: algoritmos débiles (MD5, SHA1 sin salt), modo incorrecto (AES-ECB),
+      claves débiles o hardcodeadas, tokens sin integridad (base64 sin HMAC),
+      y ataques que explotan propiedades matemáticas del cifrado (bit flip en CBC).</p>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1.25rem">
+    <a class="ex-card" href="/exercise1.html">
+      <div class="ex-num">Ejercicio 1</div>
+      <h3>🔓 MD5 sin Salt</h3>
+      <p>Contraseñas almacenadas como MD5 sin salt. Un endpoint debug expone los hashes. Usa CrackStation o hashcat para romperlos.</p>
+      <div class="flex"><span class="difficulty diff-easy">Fácil</span><span class="tag">GET /api/debug/hashes</span></div>
+    </a>
+    <a class="ex-card" href="/exercise2.html">
+      <div class="ex-num">Ejercicio 2</div>
+      <h3>📦 Base64 como "Cifrado"</h3>
+      <p>El token de sesión es base64 puro sin HMAC. Decodifica, cambia el rol a admin, re-encodifica y accede al vault.</p>
+      <div class="flex"><span class="difficulty diff-easy">Fácil-Medio</span><span class="tag">X-Secure-Token</span></div>
+    </a>
+    <a class="ex-card" href="/exercise3.html">
+      <div class="ex-num">Ejercicio 3</div>
+      <h3>🧩 AES-ECB Cut &amp; Paste</h3>
+      <p>Los tickets usan AES-ECB. Los mismos 16 bytes producen el mismo bloque cifrado. Usa el oracle para forjar un ticket con access_level=1.</p>
+      <div class="flex"><span class="difficulty diff-medium">Medio</span><span class="tag">/api/ecb/oracle</span></div>
+    </a>
+    <a class="ex-card" href="/exercise4.html">
+      <div class="ex-num">Ejercicio 4</div>
+      <h3>🗝️ JWT Secreto Débil</h3>
+      <p>El JWT está firmado con un secreto que aparece en el top 10 de contraseñas comunes. Crackéalo con hashcat y forja un token admin.</p>
+      <div class="flex"><span class="difficulty diff-medium">Medio-Difícil</span><span class="tag">HMAC-SHA256 crack</span></div>
+    </a>
+    <a class="ex-card" href="/exercise5.html">
+      <div class="ex-num">Ejercicio 5</div>
+      <h3>🔀 AES-CBC Bit Flip</h3>
+      <p>Token cifrado en AES-CBC: voltear un bit en el IV cambia exactamente un byte del plaintext. Cambia access=0 → access=1 sin conocer la clave.</p>
+      <div class="flex"><span class="difficulty diff-hard">Difícil</span><span class="tag">IV[7] ^= 0x01</span></div>
+    </a>
+  </div>
+
+  <div class="card mt-3">
+    <div class="card-header"><h2>👥 Usuarios del lab</h2></div>
+    <table>
+      <thead><tr><th>ID</th><th>Usuario</th><th>Rol</th><th>Hash MD5</th></tr></thead>
+      <tbody id="utb"><tr><td colspan="4" class="text-muted">Cargando…</td></tr></tbody>
+    </table>
+  </div>
+</div>
+<script src="/js/auth.js"></script>
+<script>
+  requireAuth(); loadCurrentUser();
+  fetch('/api/debug/hashes').then(r=>r.json()).then(d=>{
+    document.getElementById('utb').innerHTML = d.users.map(u=>`
+      <tr><td>${u.id}</td><td>${u.username}</td>
+      <td><span class="chip chip-${u.role}">${u.role}</span></td>
+      <td><code style="font-size:.75rem">${u.password_hash}</code></td></tr>`).join('');
+  });
+</script>
+</body>
+</html>

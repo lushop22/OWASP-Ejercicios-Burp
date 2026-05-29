@@ -1,0 +1,19 @@
+services:
+  vulnbank:
+    build: ./backend
+    container_name: vulnbank-idor-lab
+    ports:
+      - "${PORT:-5000}:5000"
+    environment:
+      HOST:       "0.0.0.0"
+      PORT:       "5000"
+      DOMAIN:     "${DOMAIN:-vulnbank.local}"
+      SECRET_KEY: "${SECRET_KEY:-super-secret-lab-key-insecure-on-purpose}"
+      DATABASE:   "/data/vulnbank.db"
+    volumes:
+      - vulnbank_data:/data
+    restart: unless-stopped
+
+volumes:
+  vulnbank_data:
+    name: vulnbank-idor-lab-data

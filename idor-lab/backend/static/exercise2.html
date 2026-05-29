@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ejercicio 2 — Facturas IDOR</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <div class="navbar-brand">🏦 Vuln<span>Bank</span></div>
+  <div class="navbar-user">
+    <span>👤 <strong data-user-name>…</strong> (ID: <strong data-user-id>…</strong>)</span>
+    <a href="/dashboard.html">← Dashboard</a>
+    <a href="#" onclick="logout()">Salir</a>
+  </div>
+</nav>
+
+<div class="container">
+
+  <div class="card">
+    <div class="card-header">
+      <span class="ex-badge">Ejercicio 2</span>
+      <h2>🧾 IDOR en Facturas — IDs Secuenciales</h2>
+    </div>
+
+    <div class="vuln-banner">
+      <h3>Vulnerabilidad: IDOR con IDs secuenciales predecibles</h3>
+      <p>Las facturas tienen IDs numéricos y secuenciales (1, 2, 3…). El endpoint
+      <code>GET /api/invoices/{id}</code> no verifica que la factura pertenezca al usuario
+      autenticado. Enumerando IDs se pueden obtener facturas de todos los clientes,
+      incluyendo datos de tarjeta de crédito.</p>
+    </div>
+
+    <div class="grid-2">
+      <!-- Facturas propias -->
+      <div>
+        <h3 style="margin-bottom:1rem;font-size:1rem;">✅ Tus facturas</h3>
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Descripción</th><th>Monto</th><th>Estado</th></tr>
+          </thead>
+          <tbody id="my-invoices">
+            <tr><td colspan="4" class="text-muted">Cargando…</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Exploit -->
+      <div>
+        <h3 style="margin-bottom:1rem;font-size:1rem;">🔴 Enumeración de facturas</h3>
+        <div class="form-group">
+          <label>Invoice ID objetivo</label>
+          <input type="number" id="inv-id" value="1" min="1" max="20">
+        </div>
+        <div class="flex mb-1">
+          <button class="btn btn-danger" onclick="fetchInvoice()">Ver factura</button>
+          <span class="tag" id="req-url">GET /api/invoices/1</span>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="autoEnum()">
+          🔁 Auto-enumerar IDs 1–10
+        </button>
+        <div id="result" class="result-box mt-2"></div>
+      </div>
+    </div>
+
+    <hr class="separator">
+
+    <div class="accordion">
+      <button class="accordion-btn" onclick="toggleAccordion(this)">
+        🔧 Instrucciones con Burp Suite <span class="acc-arrow">▼</span>
+      </button>
+      <div class="accordion-body">
+        <ol>
+          <li>Haz clic en una factura de tu lista para generar la petición.</li>
+          <li>En Burp Suite, envía la petición al <strong>Intruder</strong>: click derecho → "Send to Intruder".</li>
+          <li>En la pestaña <strong>Positions</strong>, selecciona el número de la URL y marca como payload (§1§).</li>
+          <li>En <strong>Payloads</strong>, elige tipo "Numbers" del 1 al 10, step 1.</li>
+          <li>Inicia el ataque con <strong>Start Attack</strong>.</li>
+          <li>Filtra las respuestas por código 200 — cada una es una factura de otro usuario.</li>
+        </ol>
+        <p class="mt-2"><strong>Alternativa Repeater:</strong> Cambia manualmente el ID de 1 a 10 y observa de qué usuario es cada factura.</p>
+      </div>
+    </div>
+
+    <div class="accordion">
+      <button class="accordion-btn" onclick="toggleAccordion(this)">
+        💡 Pistas <span class="acc-arrow">▼</span>
+      </button>
+      <div class="accordion-body">
+        <ul>
+          <li>Hay <strong>10 facturas</strong> en el sistema (IDs del 1 al 10).</li>
+          <li>La factura <strong>ID=10</strong> es confidencial y pertenece al admin.</li>
+          <li>Cada factura incluye el campo <code>card_last4</code> (últimos 4 dígitos de tarjeta).</li>
+          <li>La corrección: verificar que <code>invoice.user_id == token.user_id</code> antes de responder.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="accordion">
+      <button class="accordion-btn" onclick="toggleAccordion(this)">
+        🏁 Objetivo del ejercicio <span class="acc-arrow">▼</span>
+      </button>
+      <div class="accordion-body">
+        <p>Obtén la descripción y monto de la <strong>factura confidencial del admin (ID=10)</strong> por $50,000.</p>
+        <p class="mt-1">Bonus: enumera las 10 facturas e identifica a qué usuario pertenece cada una usando el campo <code>user_id</code>.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/js/auth.js"></script>
+<script>
+  requireAuth();
+  loadCurrentUser();
+
+  document.getElementById('inv-id').addEventListener('input', e => {
+    document.getElementById('req-url').textContent = `GET /api/invoices/${e.target.value}`;
+  });
+
+  async function loadMyInvoices() {
+    const { data } = await apiFetch('/api/invoices');
+    const tbody = document.getElementById('my-invoices');
+    if (!data.length) { tbody.innerHTML = '<tr><td colspan="4" class="text-muted">Sin facturas</td></tr>'; return; }
+    tbody.innerHTML = data.map(inv => `
+      <tr style="cursor:pointer" onclick="selectInvoice(${inv.id})">
+        <td><strong>${inv.id}</strong></td>
+        <td>${inv.description}</td>
+        <td>$${Number(inv.amount).toLocaleString('en-US',{minimumFractionDigits:2})}</td>
+        <td><span class="chip chip-${inv.status}">${inv.status}</span></td>
+      </tr>
+    `).join('');
+  }
+
+  function selectInvoice(id) {
+    document.getElementById('inv-id').value = id;
+    document.getElementById('req-url').textContent = `GET /api/invoices/${id}`;
+    fetchInvoice();
+  }
+
+  async function fetchInvoice() {
+    const id = document.getElementById('inv-id').value;
+    const { ok, data } = await apiFetch(`/api/invoices/${id}`);
+    showResult('result', data, !ok);
+  }
+
+  async function autoEnum() {
+    const box = document.getElementById('result');
+    box.className = 'result-box visible';
+    box.textContent = 'Enumerando IDs 1–10...\n\n';
+    for (let i = 1; i <= 10; i++) {
+      const { ok, data } = await apiFetch(`/api/invoices/${i}`);
+      box.textContent += `[ID ${i}] ${ok
+        ? `user_id=${data.user_id} | $${data.amount} | ${data.description?.slice(0,40)}`
+        : `Error: ${data.error}`}\n`;
+      await new Promise(r => setTimeout(r, 120));
+    }
+  }
+
+  loadMyInvoices();
+</script>
+</body>
+</html>

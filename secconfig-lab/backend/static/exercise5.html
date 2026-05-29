@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ejercicio 5 — JWT alg:none</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <div class="navbar-brand">🔐 Secure<span>Corp</span></div>
+  <div class="navbar-user">
+    <span>👤 <strong data-user-name>…</strong></span>
+    <a href="/dashboard.html">← Dashboard</a><a href="#" onclick="logout()">Salir</a>
+  </div>
+</nav>
+<div class="container">
+  <div class="card">
+    <div class="card-header">
+      <span class="ex-badge">Ejercicio 5 · Difícil</span>
+      <h2>🔏 JWT Algorithm Confusion — alg:none Bypass</h2>
+    </div>
+    <div class="vuln-banner">
+      <h3>Misconfiguration: Servidor acepta el algoritmo declarado en el propio token</h3>
+      <p>El endpoint <code>/api/admin/panel</code> valida el JWT leyendo el campo <code>alg</code> del
+      <em>header del propio token</em>. Si un atacante cambia ese campo a <code>"none"</code>,
+      el servidor acepta cualquier payload sin verificar la firma. Basta con:
+      cambiar <code>alg</code> a <code>none</code>, cambiar <code>role</code> a <code>admin</code>,
+      y enviar el token con la parte de firma vacía.</p>
+    </div>
+
+    <!-- Paso 1: Ver token actual -->
+    <div class="card" style="background:#fafafa">
+      <h3 style="font-size:1rem;margin-bottom:.75rem">Paso 1 — Inspeccionar tu token JWT actual</h3>
+      <div class="flex mb-1">
+        <button class="btn btn-primary btn-sm" onclick="inspectToken()">Decodificar mi token</button>
+        <button class="btn btn-outline btn-sm" onclick="getJwtInfo()">GET /api/jwt/info</button>
+      </div>
+      <div class="grid-2 mt-2">
+        <div>
+          <p style="font-size:.8rem;font-weight:600;margin-bottom:.3rem">Header (azul)</p>
+          <div id="jwt-header" class="result-box" style="background:#0d47a1;color:#fff"></div>
+        </div>
+        <div>
+          <p style="font-size:.8rem;font-weight:600;margin-bottom:.3rem">Payload (verde) — modifica el role aquí</p>
+          <div id="jwt-payload" class="result-box"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Paso 2: Forjar el token -->
+    <div class="card" style="background:#fafafa;margin-top:1rem">
+      <h3 style="font-size:1rem;margin-bottom:.75rem">Paso 2 — Forjar token con alg:none + role:admin</h3>
+      <p class="text-muted" style="font-size:.85rem;margin-bottom:.75rem">
+        Edita el payload para cambiar <code>role</code> a <code>admin</code>.
+        El header se construirá automáticamente con <code>alg: none</code>.
+      </p>
+      <div class="form-group">
+        <label>Payload JSON a usar (editable)</label>
+        <textarea id="forge-payload" rows="5"
+          style="width:100%;padding:.6rem;border:1.5px solid var(--border);border-radius:6px;font-family:monospace;font-size:.85rem"
+          placeholder='{"user_id": 2, "username": "alice", "role": "admin", "exp": 9999999999}'></textarea>
+      </div>
+      <div class="flex mb-1">
+        <button class="btn btn-danger" onclick="forgeToken()">Construir token alg:none</button>
+      </div>
+      <div id="forged-token-display" style="display:none;margin-top:.75rem">
+        <p style="font-size:.85rem;font-weight:600;margin-bottom:.3rem">Token forjado (cópialo para usarlo en Burp):</p>
+        <div id="forged-token" class="result-box" style="background:#1a1a2e;color:#ffd700;word-break:break-all"></div>
+      </div>
+    </div>
+
+    <!-- Paso 3: Usar el token forjado -->
+    <div class="card" style="background:#fafafa;margin-top:1rem">
+      <h3 style="font-size:1rem;margin-bottom:.75rem">Paso 3 — Acceder al panel admin con el token forjado</h3>
+      <div class="flex mb-1">
+        <button class="btn btn-danger" onclick="useForgedToken('panel')">GET /api/admin/panel</button>
+        <button class="btn btn-outline btn-sm" onclick="useForgedToken('docs')">GET /api/admin/documents/secret</button>
+      </div>
+      <div id="result-forged" class="result-box mt-2"></div>
+    </div>
+
+    <hr class="separator">
+    <div class="accordion">
+      <button class="accordion-btn" onclick="toggleAccordion(this)">🔧 Instrucciones con Burp Suite <span class="acc-arrow">▼</span></button>
+      <div class="accordion-body">
+        <ol>
+          <li>Intercepta una petición que incluya tu token JWT (ej. <code>GET /api/auth/me</code>).</li>
+          <li>Copia el token del header <code>Authorization: Bearer eyJ...</code></li>
+          <li>En Burp: ve a la pestaña <strong>Decoder</strong>.</li>
+          <li>Pega la parte del <strong>header</strong> del JWT (hasta el primer punto), decodifica con <em>Base64URL</em>:
+            <code>{"alg":"HS256","typ":"JWT"}</code></li>
+          <li>Modifica a: <code>{"alg":"none","typ":"JWT"}</code> → re-encodifica en Base64URL.</li>
+          <li>Pega la parte del <strong>payload</strong> (entre los dos puntos), decodifica:
+            <code>{"user_id":2,"username":"alice","role":"user","exp":...}</code></li>
+          <li>Cambia <code>"role":"user"</code> a <code>"role":"admin"</code> → re-encodifica en Base64URL.</li>
+          <li>Construye el token: <code>&lt;header_b64url&gt;.&lt;payload_b64url&gt;.</code> (punto final, sin firma).</li>
+          <li>En Repeater, cambia el header a: <code>Authorization: Bearer &lt;token_forjado&gt;</code></li>
+          <li>Envía a <code>GET /api/admin/panel</code> — deberías recibir una respuesta 200 con datos secretos.</li>
+        </ol>
+      </div>
+    </div>
+    <div class="accordion">
+      <button class="accordion-btn" onclick="toggleAccordion(this)">💡 Pistas <span class="acc-arrow">▼</span></button>
+      <div class="accordion-body">
+        <ul>
+          <li>Un JWT tiene el formato: <code>header.payload.signature</code> — las tres partes en Base64URL.</li>
+          <li>Con <code>alg:none</code>, la firma puede ser una cadena vacía: el token queda <code>header.payload.</code></li>
+          <li>El servidor <strong>no conoce el secreto del atacante</strong>, pero al aceptar <code>alg:none</code> no verifica ninguna firma.</li>
+          <li>El <code>exp</code> del payload sí se valida — usa un timestamp futuro grande (ej. <code>9999999999</code>).</li>
+          <li>En Burp Decoder, usa "Decode as → Base64URL" y "Encode as → Base64URL".</li>
+        </ul>
+      </div>
+    </div>
+    <div class="accordion">
+      <button class="accordion-btn" onclick="toggleAccordion(this)">🏁 Objetivos <span class="acc-arrow">▼</span></button>
+      <div class="accordion-body">
+        <ol>
+          <li>Forjar un JWT con <code>alg:none</code> y <code>role:admin</code> <strong>sin conocer el SECRET_KEY</strong>.</li>
+          <li>Acceder exitosamente a <code>GET /api/admin/panel</code> con el token forjado (status 200).</li>
+          <li>Extraer de la respuesta: la lista de usuarios con contraseñas, los documentos secretos y los tokens de API.</li>
+          <li>Bonus: acceder a <code>/api/admin/documents/secret</code> con el mismo token forjado.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="/js/auth.js"></script>
+<script>
+  requireAuth(); loadCurrentUser();
+  let forgedTokenValue = null;
+
+  function inspectToken() {
+    const token = getToken();
+    if (!token) return;
+    const decoded = decodeJWT(token);
+    if (!decoded) return;
+    document.getElementById('jwt-header').textContent  = JSON.stringify(decoded.header, null, 2);
+    document.getElementById('jwt-payload').textContent = JSON.stringify(decoded.payload, null, 2);
+    // Precarga el payload en el textarea para editar
+    const editPayload = { ...decoded.payload, role: 'admin', exp: 9999999999 };
+    document.getElementById('forge-payload').value = JSON.stringify(editPayload, null, 2);
+  }
+
+  async function getJwtInfo() {
+    const { data } = await apiFetch('/api/jwt/info');
+    document.getElementById('jwt-header').textContent  = JSON.stringify(data.header, null, 2);
+    document.getElementById('jwt-payload').textContent = JSON.stringify(data.payload, null, 2);
+    const editPayload = { ...data.payload, role: 'admin', exp: 9999999999 };
+    document.getElementById('forge-payload').value = JSON.stringify(editPayload, null, 2);
+  }
+
+  function forgeToken() {
+    try {
+      const payload = JSON.parse(document.getElementById('forge-payload').value);
+      forgedTokenValue = buildNoneJWT(payload);
+      const display = document.getElementById('forged-token-display');
+      display.style.display = 'block';
+      document.getElementById('forged-token').textContent = forgedTokenValue;
+    } catch(e) {
+      alert('JSON inválido en el payload: ' + e.message);
+    }
+  }
+
+  async function useForgedToken(endpoint) {
+    if (!forgedTokenValue) {
+      showResult('result-forged', { error: 'Primero genera el token en el Paso 2' }, true);
+      return;
+    }
+    const url = endpoint === 'panel' ? '/api/admin/panel' : '/api/admin/documents/secret';
+    const res  = await fetch(url, {
+      headers: { 'Authorization': `Bearer ${forgedTokenValue}`, 'Content-Type': 'application/json' }
+    });
+    const data = await res.json();
+    showResult('result-forged', data, !res.ok);
+  }
+
+  // Cargar el token al entrar
+  window.addEventListener('load', inspectToken);
+</script>
+</body>
+</html>
